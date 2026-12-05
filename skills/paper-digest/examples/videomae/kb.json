@@ -1,0 +1,565 @@
+{
+ "meta": {
+  "title": "VideoMAE: Masked Autoencoders are Data-Efficient Learners for Self-Supervised Video Pre-Training",
+  "short": "VideoMAE",
+  "byline": "Tong, Song, Wang, Wang · NeurIPS 2022 · arXiv:2203.12602 · Method paper · Code: github.com/MCG-NJU/VideoMAE",
+  "date": "2026-12-04",
+  "source": "arxiv.org/abs/2203.12602"
+ },
+ "facts": {
+  "frames": {
+   "value": "16",
+   "where": "VideoMAE Sec. 3.3 and Table 8"
+  },
+  "side": {
+   "value": "224",
+   "where": "VideoMAE Sec. 3.3 and Table 8"
+  },
+  "patch": {
+   "value": "16",
+   "where": "VideoMAE Sec. 3.3 and Table 8"
+  },
+  "depth": {
+   "value": "2",
+   "where": "VideoMAE Sec. 3.3 and Table 8"
+  },
+  "dim": {
+   "value": "768",
+   "where": "VideoMAE Table 8"
+  },
+  "ratio": {
+   "value": "0.9",
+   "where": "VideoMAE Table 1 caption (90 %)"
+  },
+  "k_scr": {
+   "value": "68.8",
+   "where": "VideoMAE Table 2"
+  },
+  "k_moco": {
+   "value": "74.2",
+   "where": "VideoMAE Table 2"
+  },
+  "k_mae": {
+   "value": "80.0",
+   "where": "VideoMAE Table 2"
+  },
+  "s_scr": {
+   "value": "32.6",
+   "where": "VideoMAE Table 2"
+  },
+  "s_moco": {
+   "value": "54.2",
+   "where": "VideoMAE Table 2"
+  },
+  "s_mae": {
+   "value": "69.6",
+   "where": "VideoMAE Table 2"
+  },
+  "u_scr": {
+   "value": "51.4",
+   "where": "VideoMAE Table 2"
+  },
+  "u_moco": {
+   "value": "81.7",
+   "where": "VideoMAE Table 2"
+  },
+  "u_mae": {
+   "value": "91.3",
+   "where": "VideoMAE Table 2"
+  },
+  "h_scr": {
+   "value": "18.0",
+   "where": "VideoMAE Table 2"
+  },
+  "h_moco": {
+   "value": "39.2",
+   "where": "VideoMAE Table 2"
+  },
+  "h_mae": {
+   "value": "62.6",
+   "where": "VideoMAE Table 2"
+  },
+  "n_k": {
+   "value": "240k",
+   "where": "VideoMAE Sec. 4.1"
+  },
+  "n_s": {
+   "value": "169k",
+   "where": "VideoMAE Sec. 4.1"
+  },
+  "n_u": {
+   "value": "9.5k",
+   "where": "VideoMAE Sec. 4.1"
+  },
+  "n_h": {
+   "value": "3.5k",
+   "where": "VideoMAE Sec. 4.1"
+  },
+  "classes_s": {
+   "value": "174",
+   "where": "VideoMAE Sec. 4.1"
+  },
+  "tube75": {
+   "value": "68.0",
+   "where": "VideoMAE Table 1b"
+  },
+  "tube90": {
+   "value": "69.6",
+   "where": "VideoMAE Table 1b"
+  },
+  "rand90": {
+   "value": "68.3",
+   "where": "VideoMAE Table 1b"
+  },
+  "frame875": {
+   "value": "61.5",
+   "where": "VideoMAE Table 1b"
+  },
+  "hrs_moco": {
+   "value": "61.7",
+   "where": "VideoMAE Table 3"
+  },
+  "hrs_mae": {
+   "value": "19.5",
+   "where": "VideoMAE Table 3"
+  },
+  "ep_moco": {
+   "value": "300",
+   "where": "VideoMAE Table 3"
+  },
+  "ep_mae": {
+   "value": "800",
+   "where": "VideoMAE Table 3"
+  },
+  "cross": {
+   "value": "68.5",
+   "where": "VideoMAE Table 1e (K400-trained, tested on SSv2)"
+  }
+ },
+ "bottomline": "Hide most of a video in space-time “tubes” and learn to rebuild it: a plain Vision Transformer then pre-trains well without extra data.",
+ "problem": "Video transformers relied on huge external data. Neighbouring frames leak hidden patches.",
+ "contributions": [
+  "Tube masking at a very high ratio in a simple video autoencoder.",
+  "Claimed first masked video pre-training with plain ViT backbones.",
+  "Beats training from scratch and MoCo v3.",
+  "Data-efficient (about 3.5k videos); under domain shift, data quality matters more than quantity."
+ ],
+ "limits": [
+  "Slightly worse than compared models on some categories.",
+  "Motion of very small objects can be fully masked.",
+  "Only the picture stream is used: no sound, no text.",
+  "Pre-training uses a lot of energy; the authors raise this themselves."
+ ],
+ "terms": [
+  {
+   "term": "Cube token",
+   "meaning": "A 2×16×16 block of pixels, turned into one vector."
+  },
+  {
+   "term": "Masking ratio ρ",
+   "meaning": "The share of tokens hidden from the encoder; 90 to 95 % works here."
+  },
+  {
+   "term": "Tube mask",
+   "meaning": "The same spatial positions are hidden in every frame."
+  },
+  {
+   "term": "Information leakage",
+   "meaning": "Copying a hidden patch from a neighbouring frame instead of understanding it."
+  },
+  {
+   "term": "Asymmetric autoencoder",
+   "meaning": "The encoder sees only visible tokens; a small decoder, later discarded, rebuilds the rest."
+  },
+  {
+   "term": "Joint space-time attention",
+   "meaning": "Every token attends to all others, so cost grows with the square of the count."
+  }
+ ],
+ "math": [
+  {
+   "name": "Token count",
+   "mathml": "<math><mi>N</mi><mo>=</mo><mfrac><mi>T</mi><mn>2</mn></mfrac><mo>×</mo><mfrac><mi>H</mi><mn>16</mn></mfrac><mo>×</mo><mfrac><mi>W</mi><mn>16</mn></mfrac><mo>=</mo><mn>1568</mn></math>",
+   "reads": "T frames of H×W pixels. Here 16 frames of 224×224.",
+   "source": "Sec. 3.3, Table 8"
+  },
+  {
+   "name": "Tube mask",
+   "mathml": "<math><mi>𝕀</mi><mrow><mo stretchy=\"false\">[</mo><msub><mi>p</mi><mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mo>·</mo></mrow></msub><mo>∈</mo><mi>Ω</mi><mo stretchy=\"false\">]</mo></mrow><mo>∼</mo><mtext>Bernoulli</mtext><mrow><mo stretchy=\"false\">(</mo><msub><mi>ρ</mi><mtext>mask</mtext></msub><mo stretchy=\"false\">)</mo></mrow></math>",
+   "reads": "Position (x, y) is hidden with probability ρ, and every time step shares that draw.",
+   "source": "Sec. 3.3"
+  },
+  {
+   "name": "Loss",
+   "mathml": "<math><mi>L</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mo>|</mo><mi>Ω</mi><mo>|</mo></mrow></mfrac><mrow><munder><mo>∑</mo><mrow><mi>p</mi><mo>∈</mo><mi>Ω</mi></mrow></munder></mrow><msup><mrow><mo>|</mo><mi>I</mi><mrow><mo stretchy=\"false\">(</mo><mi>p</mi><mo stretchy=\"false\">)</mo></mrow><mo>−</mo><mover><mi>I</mi><mo>^</mo></mover><mrow><mo stretchy=\"false\">(</mo><mi>p</mi><mo stretchy=\"false\">)</mo></mrow><mo>|</mo></mrow><mn>2</mn></msup></math>",
+   "reads": "Mean squared error on the hidden tokens Ω only, between the normalised target I and the rebuilt Î.",
+   "source": "Eq. 1, written with |Ω|",
+   "symbols": [
+    [
+     "L",
+     "the score: lower is better"
+    ],
+    [
+     "Ω",
+     "the set of hidden tokens"
+    ],
+    [
+     "|Ω|",
+     "how many hidden tokens there are"
+    ],
+    [
+     "p",
+     "one hidden token"
+    ],
+    [
+     "I(p)",
+     "the real content, after normalising"
+    ],
+    [
+     "Î(p)",
+     "the model’s guess"
+    ]
+   ]
+  },
+  {
+   "name": "Why it is cheap",
+   "mathml": "<math><mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mo stretchy=\"false\">)</mo></mrow><mi>N</mi><mo>≈</mo><mn>157</mn></math>",
+   "reads": "At ρ = 0.9 only about 157 tokens are visible: roughly 1/100 of the attention pairs, per encoder layer.",
+   "source": "our arithmetic from Sec. 3.3"
+  }
+ ],
+ "figure_caption": "Illustrative grids over time. Dark brown is visible, light is hidden.",
+ "method": {
+  "rows": [
+   {
+    "title": "1. Self-supervised pre-training (no labels)",
+    "steps": [
+     [
+      "Sample clip",
+      "16 frames"
+     ],
+     [
+      "Cube tokens",
+      "2×16×16 → 1568"
+     ],
+     [
+      "Tube mask",
+      "hide 90 %",
+      true
+     ],
+     [
+      "ViT encoder",
+      "visible only"
+     ],
+     [
+      "Light decoder",
+      "MSE on hidden"
+     ]
+    ]
+   },
+   {
+    "title": "2. Supervised fine-tuning, then testing",
+    "steps": [
+     [
+      "Keep encoder",
+      "discard decoder"
+     ],
+     [
+      "Add labels",
+      "train end to end"
+     ],
+     [
+      "Test many views",
+      "clips × crops"
+     ],
+     [
+      "Report",
+      "top-1, top-5, mAP"
+     ]
+    ]
+   }
+  ],
+  "note": "Pre-train: AdamW, batch 1024, 800 epochs by default (SOTA tables: 2400 SSv2, 1600 K400). Fine-tune: AdamW, batch 512, mixup, CutMix."
+ },
+ "data": {
+  "head": [
+   "Dataset",
+   "Train",
+   "Val",
+   "Classes"
+  ],
+  "rows": [
+   [
+    "Kinetics-400",
+    "~240k",
+    "~20k",
+    "400"
+   ],
+   [
+    "Something-Sth. v2",
+    "~169k",
+    "~20k",
+    "174"
+   ],
+   [
+    "UCF101",
+    "~9.5k",
+    "~3.5k",
+    "101"
+   ],
+   [
+    "HMDB51",
+    "~3.5k",
+    "~1.5k",
+    "51"
+   ],
+   [
+    "AVA (segments)",
+    "211k",
+    "57k",
+    "60"
+   ]
+  ],
+  "where": "VideoMAE appendix, dataset descriptions",
+  "note": "Metrics: top-1/top-5; AVA mAP@0.5. Views: SSv2 2×3, K400 5×3."
+ },
+ "side": {
+  "title": "Small data and transfer",
+  "head": [
+   "Top-1 (%)",
+   "Scratch",
+   "MoCo v3",
+   "VideoMAE"
+  ],
+  "rows": [
+   [
+    "K400",
+    "68.8",
+    "74.2",
+    "80.0"
+   ],
+   [
+    "SSv2",
+    "32.6",
+    "54.2",
+    "69.6"
+   ],
+   [
+    "UCF101",
+    "51.4",
+    "81.7",
+    "91.3"
+   ],
+   [
+    "HMDB51",
+    "18.0",
+    "39.2",
+    "62.6"
+   ]
+  ],
+  "where": "VideoMAE Table 2",
+  "note": "ViT-B, no external data. Pre-training 3.2× faster than MoCo v3 on SSv2."
+ },
+ "comparisons": [
+  {
+   "title": "Something-Something v2",
+   "where": "VideoMAE Table 6",
+   "ours_pretrain": "no external data",
+   "matched": [
+    {
+     "method": "Scratch, ViT-B",
+     "pretrain": "no external data",
+     "top1": "32.6",
+     "top5": "n/r",
+     "ours": false,
+     "where": "VideoMAE Table 2"
+    },
+    {
+     "method": "MoCo v3, ViT-B",
+     "pretrain": "no external data",
+     "top1": "54.2",
+     "top5": "n/r",
+     "ours": false,
+     "where": "VideoMAE Table 2"
+    },
+    {
+     "method": "VideoMAE, ViT-B, 800 ep",
+     "pretrain": "no external data",
+     "top1": "69.6",
+     "top5": "n/r",
+     "ours": true,
+     "where": "VideoMAE Table 2"
+    },
+    {
+     "method": "VideoMAE, ViT-B, 2400 ep",
+     "pretrain": "no external data",
+     "top1": "70.8",
+     "top5": "92.4",
+     "ours": true
+    },
+    {
+     "method": "VideoMAE, ViT-L, 32f",
+     "pretrain": "no external data",
+     "top1": "75.4",
+     "top5": "95.2",
+     "ours": true
+    }
+   ],
+   "other": [
+    {
+     "method": "ViViT FE, ViT-L",
+     "pretrain": "IN-21K+K400",
+     "top1": "65.9",
+     "top5": "89.9",
+     "ours": false
+    },
+    {
+     "method": "Video Swin, Swin-B",
+     "pretrain": "n/r",
+     "top1": "69.6",
+     "top5": "92.7",
+     "ours": false
+    },
+    {
+     "method": "BEVT, Swin-B",
+     "pretrain": "IN-1K+K400+DALL-E",
+     "top1": "70.6",
+     "top5": "n/r",
+     "ours": false
+    },
+    {
+     "method": "MaskFeat, MViT-L",
+     "pretrain": "K600",
+     "top1": "75.0",
+     "top5": "95.0",
+     "ours": false
+    }
+   ]
+  },
+  {
+   "title": "Kinetics-400",
+   "where": "VideoMAE Table 7",
+   "ours_pretrain": "no external data",
+   "matched": [
+    {
+     "method": "SlowFast R101+NL",
+     "pretrain": "no external data",
+     "top1": "79.8",
+     "top5": "93.9",
+     "ours": false
+    },
+    {
+     "method": "MViTv1-B",
+     "pretrain": "no external data",
+     "top1": "80.2",
+     "top5": "94.4",
+     "ours": false
+    },
+    {
+     "method": "MaskFeat, MViT-L",
+     "pretrain": "no external data",
+     "top1": "84.3",
+     "top5": "96.3",
+     "ours": false
+    },
+    {
+     "method": "VideoMAE, ViT-B",
+     "pretrain": "no external data",
+     "top1": "81.5",
+     "top5": "95.1",
+     "ours": true
+    },
+    {
+     "method": "VideoMAE, ViT-H",
+     "pretrain": "no external data",
+     "top1": "86.6",
+     "top5": "97.1",
+     "ours": true
+    }
+   ],
+   "other": [
+    {
+     "method": "ViViT FE, ViT-L",
+     "pretrain": "IN-21K",
+     "top1": "81.7",
+     "top5": "93.8",
+     "ours": false
+    },
+    {
+     "method": "ViViT, ViT-H",
+     "pretrain": "JFT-300M",
+     "top1": "84.9",
+     "top5": "95.8",
+     "ours": false
+    },
+    {
+     "method": "MaskFeat, MViT-L",
+     "pretrain": "K600",
+     "top1": "87.0",
+     "top5": "97.4",
+     "ours": false
+    }
+   ]
+  }
+ ],
+ "comparison_note": "Matching pre-training does not match backbone, frames, epochs or views. n/r: not reported here.",
+ "lineage": {
+  "built_on": [
+   {
+    "name": "ImageMAE · He 2022",
+    "gave": "main base: mask, rebuild"
+   },
+   {
+    "name": "ViT · Dosovitskiy 2021",
+    "gave": "plain backbone"
+   },
+   {
+    "name": "ViViT · Arnab 2021",
+    "gave": "cube tokens, joint attention"
+   },
+   {
+    "name": "BERT · Devlin 2019",
+    "gave": "masked prediction"
+   }
+  ],
+  "most_cited": {
+   "source": "OpenAlex",
+   "date": "2026-12-04",
+   "items": [
+    {
+     "name": "DINOv2 · 2024",
+     "count": "15,257"
+    },
+    {
+     "name": "ImageBind · 2023",
+     "count": "2,378"
+    },
+    {
+     "name": "AdaptFormer · 2022",
+     "count": "1,543"
+    }
+   ]
+  },
+  "related": [
+   {
+    "name": "VideoMAE V2 · 2023",
+    "relation": "scales VideoMAE with dual masking",
+    "count": "1,188",
+    "evidence": "https://arxiv.org/pdf/2303.16727"
+   },
+   {
+    "name": "MAE-DFER · 2023",
+    "relation": "adapts it to facial expression",
+    "count": "182",
+    "evidence": "https://arxiv.org/pdf/2307.02227"
+   },
+   {
+    "name": "MGMAE · 2023",
+    "relation": "motion-guided instead of plain tube masks",
+    "count": "90",
+    "evidence": "https://arxiv.org/pdf/2308.10794"
+   }
+  ]
+ },
+ "reopen": "Design ablations: Table 1. Efficiency: Table 3. AVA: Table 5. Full comparisons: Tables 6, 7 and 13. Recipes: appendix."
+}

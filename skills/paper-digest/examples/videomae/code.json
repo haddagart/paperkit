@@ -1,0 +1,756 @@
+{
+ "overview": "Seven pieces: sample a clip, cut it into cubes, hide most of them in tubes, encode what is left, let a small decoder fill the gaps, score it, then fine-tune the encoder.",
+ "shapes": {
+  "title": "The base model, one clip",
+  "kind": "ours",
+  "question": "Check every shape before reading any code.",
+  "lines": [
+   {
+    "id": "t8",
+    "label": "Time steps",
+    "expr": "16 / 2",
+    "dp": 0
+   },
+   {
+    "id": "p196",
+    "label": "Places per step",
+    "expr": "(224 / 16) ** 2",
+    "dp": 0
+   },
+   {
+    "id": "n",
+    "label": "Tokens",
+    "expr": "t8 * p196",
+    "dp": 0,
+    "expect": "1,568"
+   },
+   {
+    "id": "h",
+    "label": "Hidden",
+    "expr": "t8 * round(0.9 * p196)",
+    "dp": 0,
+    "expect": "1,408"
+   },
+   {
+    "id": "v",
+    "label": "Visible",
+    "expr": "n - h",
+    "dp": 0,
+    "expect": "160"
+   },
+   {
+    "id": "o",
+    "label": "Numbers per predicted cube",
+    "expr": "3 * 2 * 16 * 16",
+    "dp": 0,
+    "expect": "1,536"
+   }
+  ],
+  "so_what": "The paper writes the visible count as 196 × (1 − ρ) per step, which is 19.6; whole tokens force a rounding, and ours gives 20."
+ },
+ "modules": [
+  {
+   "id": "M1",
+   "name": "Clip sampler",
+   "shape": "(3, 16, 224, 224)",
+   "purpose": "Turn a long video into a short clip that still covers a useful stretch of time.",
+   "basis": "Sec. 3.3, temporal downsampling; Table 8",
+   "depends_on": [],
+   "inputs": "decoded video, (3, total frames, H, W)",
+   "outputs": "one clip, (3, 16, 224, 224)",
+   "how": [
+    "Choose a random start.",
+    "Keep every τ-th frame until there are 16: τ = 4 on Kinetics, 2 on Something-Something.",
+    "Crop and resize to 224 × 224 (the paper uses MultiScaleCrop; flipping on Kinetics only)."
+   ],
+   "lang": "python",
+   "sketch": "import torch\n\ndef sample_clip(video, num=16, stride=4):\n    # video: (3, total_frames, H, W), already decoded\n    span = (num - 1) * stride + 1                      # frames the clip covers\n    latest = max(video.shape[1] - span, 0)\n    start = torch.randint(0, latest + 1, (1,)).item()\n    index = start + torch.arange(num) * stride\n    index = index.clamp(max=video.shape[1] - 1)        # short video: repeat last frame\n    return video[:, index]                             # (3, 16, H, W)",
+   "example": {
+    "setup": "Start at frame 10 with a stride of 4.",
+    "calc": {
+     "title": "How far does the clip reach?",
+     "kind": "ours",
+     "question": "Which frames are covered?",
+     "lines": [
+      {
+       "id": "span",
+       "label": "Frames covered",
+       "expr": "(16 - 1) * 4 + 1",
+       "dp": 0,
+       "expect": "61"
+      },
+      {
+       "id": "last",
+       "label": "Last frame kept",
+       "expr": "10 + (16 - 1) * 4",
+       "dp": 0,
+       "expect": "70"
+      }
+     ],
+     "so_what": "Sixteen frames span about two seconds of 30 fps video; the frame rate is an assumption."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "0",
+        "1",
+        "2",
+        "3",
+        "…",
+        "15"
+       ],
+       [
+        "10",
+        "14",
+        "18",
+        "22",
+        "…",
+        "70"
+       ]
+      ],
+      "title": "Frame numbers kept",
+      "note": "Top row: place in the clip. Bottom row: place in the video.",
+      "grid": true
+     }
+    ]
+   },
+   "watch_out": "The two strides differ by dataset. Using stride 4 everywhere silently changes the Something-Something input.",
+   "try": {
+    "q": "With stride 2 and 16 frames, how many video frames are covered?",
+    "a": "(16 − 1) × 2 + 1 = 31."
+   }
+  },
+  {
+   "id": "M2",
+   "name": "Cube embedding",
+   "shape": "(B, 1568, 768)",
+   "purpose": "Cut the clip into 2 × 16 × 16 cubes and turn each into one vector.",
+   "basis": "Sec. 3.3; Table 8",
+   "depends_on": [
+    "M1"
+   ],
+   "inputs": "(B, 3, 16, 224, 224)",
+   "outputs": "(B, 1568, 768)",
+   "how": [
+    "A 3D convolution whose step equals its size visits each cube exactly once.",
+    "It outputs 768 numbers per cube on an 8 × 14 × 14 grid.",
+    "Flatten the grid to a list: time first, then rows, then columns.",
+    "Add a position vector to each token so the model knows where it came from."
+   ],
+   "lang": "python",
+   "sketch": "import torch.nn as nn\nfrom einops import rearrange\n\nclass CubeEmbed(nn.Module):\n    def __init__(self, dim=768):\n        super().__init__()\n        size = (2, 16, 16)                             # frames, height, width\n        self.proj = nn.Conv3d(3, dim, kernel_size=size, stride=size)\n\n    def forward(self, x):                              # (B, 3, 16, 224, 224)\n        x = self.proj(x)                               # (B, 768, 8, 14, 14)\n        return rearrange(x, \"b d t h w -> b (t h w) d\")  # (B, 1568, 768)",
+   "example": {
+    "setup": "Find where a cube lands in the list, and count the layer’s weights.",
+    "calc": {
+     "title": "Index and size",
+     "kind": "ours",
+     "question": "Cube at time step 2, row 3, column 5 (counting from 0)?",
+     "lines": [
+      {
+       "id": "idx",
+       "label": "Place in the token list",
+       "expr": "2 * 196 + 3 * 14 + 5",
+       "dp": 0,
+       "expect": "439"
+      },
+      {
+       "id": "weights",
+       "label": "Convolution weights and biases",
+       "expr": "3 * 2 * 16 * 16 * 768 + 768",
+       "dp": 0,
+       "expect": "1,180,416"
+      }
+     ],
+     "so_what": "The embedding is tiny next to the transformer; its job is only to translate pixels into tokens."
+    }
+   },
+   "watch_out": "The flattening order must match the order used for the mask and the targets. A mismatch gives no error, only a model that learns badly.",
+   "try": {
+    "q": "Which token index is time step 7, row 13, column 13?",
+    "a": "7 × 196 + 13 × 14 + 13 = 1,567, the last one."
+   }
+  },
+  {
+   "id": "M3",
+   "name": "Tube mask",
+   "shape": "(B, 1568) true/false",
+   "purpose": "Pick the hidden places once and copy the choice to all 8 time steps.",
+   "basis": "Sec. 3.3 (tube masking); count rounding is our choice",
+   "depends_on": [
+    "M2"
+   ],
+   "inputs": "batch size, 8 time steps, 196 places, ratio 0.9",
+   "outputs": "flags of shape (B, 1568); True means hidden",
+   "how": [
+    "Hide a whole number of places: 0.9 × 196 is 176.4, so take 176.",
+    "Give each video its own random order and hide the first 176 in it.",
+    "Repeat the 196 flags 8 times, matching the time-first token order."
+   ],
+   "lang": "python",
+   "sketch": "import torch\n\ndef tube_mask(batch, slices=8, places=196, ratio=0.9):\n    hidden = int(ratio * places)                       # 176, a fixed count\n    order = torch.rand(batch, places).argsort(dim=1)   # random order per video\n    spatial = torch.zeros(batch, places, dtype=torch.bool)\n    spatial.scatter_(1, order[:, :hidden], True)       # True = hidden\n    return spatial.repeat(1, slices)                   # (B, 1568)",
+   "example": {
+    "setup": "Six places, two time steps, half hidden. Suppose the random order starts 3, 0, 2.",
+    "calc": {
+     "title": "Counts",
+     "kind": "toy",
+     "question": "How many tokens stay visible?",
+     "lines": [
+      {
+       "id": "th",
+       "label": "Hidden places",
+       "expr": "round(0.5 * 6)",
+       "dp": 0,
+       "expect": "3"
+      },
+      {
+       "id": "tv",
+       "label": "Visible tokens",
+       "expr": "2 * (6 - th)",
+       "dp": 0,
+       "expect": "6"
+      }
+     ],
+     "so_what": "Every video in a batch keeps exactly this many, so they stack into one tensor."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+       ],
+       [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0"
+       ],
+       [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0"
+       ]
+      ],
+      "title": "Flags (1 = hidden)",
+      "mark": [
+       "1,1",
+       "1,4",
+       "1,5",
+       "2,1",
+       "2,4",
+       "2,5"
+      ],
+      "note": "Rows: place number, time step 1, time step 2. Visible token indices: 1, 4, 5, 7, 10, 11.",
+      "grid": true
+     }
+    ]
+   },
+   "watch_out": "The paper writes an independent coin per place. That would give each video a different count, so a fixed count is the practical choice.",
+   "try": {
+    "q": "At ratio 0.75, how many of the 1,568 tokens are visible?",
+    "a": "int(0.75 × 196) = 147 hidden, 49 visible, × 8 = 392."
+   }
+  },
+  {
+   "id": "M4",
+   "name": "Encoder, visible tokens only",
+   "shape": "(B, 160, 768)",
+   "purpose": "Run the expensive transformer on the tenth of the tokens that can be seen.",
+   "basis": "Sec. 3.3; Table 8 (12 blocks, width 768, MLP 3072); 12 heads is the standard ViT-B value",
+   "depends_on": [
+    "M2",
+    "M3"
+   ],
+   "inputs": "tokens (B, 1568, 768), mask (B, 1568)",
+   "outputs": "(B, 160, 768)",
+   "how": [
+    "Add positions first, so each kept token still knows its origin.",
+    "Keep the tokens whose flag is False.",
+    "Run 12 blocks of joint attention over all kept tokens, across space and time together."
+   ],
+   "lang": "python",
+   "sketch": "import torch.nn as nn\n\ndef keep(tokens, flags):                  # tokens (B, N, D); flags True = take\n    B, _, D = tokens.shape\n    return tokens[flags].reshape(B, -1, D)  # needs the same count in every row\n\nlayer = nn.TransformerEncoderLayer(\n    d_model=768, nhead=12, dim_feedforward=3072, dropout=0.0,\n    activation=\"gelu\", batch_first=True, norm_first=True)\nencoder = nn.TransformerEncoder(layer, num_layers=12, norm=nn.LayerNorm(768))\n\ndef encode(tokens, pos, mask):            # pos (1, N, D)\n    return encoder(keep(tokens + pos, ~mask))   # (B, 160, 768)",
+   "example": {
+    "setup": "Toy tokens with two numbers each; positions 1, 4 and 5 are visible.",
+    "tables": [
+     {
+      "rows": [
+       [
+        "0",
+        "hidden",
+        "—"
+       ],
+       [
+        "1",
+        "visible",
+        "[0.2, 0.7]"
+       ],
+       [
+        "2",
+        "hidden",
+        "—"
+       ],
+       [
+        "3",
+        "hidden",
+        "—"
+       ],
+       [
+        "4",
+        "visible",
+        "[0.9, 0.1]"
+       ],
+       [
+        "5",
+        "visible",
+        "[0.4, 0.4]"
+       ]
+      ],
+      "head": [
+       "Place",
+       "Flag",
+       "Reaches the encoder"
+      ],
+      "note": "The encoder receives a 3 × 2 list: [[0.2, 0.7], [0.9, 0.1], [0.4, 0.4]]."
+     }
+    ],
+    "calc": {
+     "title": "Cost",
+     "kind": "ours",
+     "question": "Attention pairs per layer, with and without masking?",
+     "lines": [
+      {
+       "id": "kv",
+       "label": "Pairs, 160 visible",
+       "expr": "160 ** 2",
+       "dp": 0,
+       "expect": "25,600"
+      },
+      {
+       "id": "ka",
+       "label": "Pairs, all 1,568",
+       "expr": "1568 ** 2",
+       "dp": 0,
+       "expect": "2,458,624"
+      },
+      {
+       "id": "kr",
+       "label": "Ratio",
+       "expr": "ka / kv",
+       "dp": 0,
+       "expect": "96"
+      }
+     ],
+     "so_what": "This saving is why joint space-time attention is practical here."
+    }
+   },
+   "watch_out": "PyTorch’s TransformerEncoder starts every layer with the same weights; re-initialise them. Dropping positions before masking, or adding them after, loses where each token came from.",
+   "try": {
+    "q": "What shape leaves the encoder for a batch of 8?",
+    "a": "(8, 160, 768)."
+   }
+  },
+  {
+   "id": "M5",
+   "name": "Light decoder",
+   "shape": "(B, 1408, 1536)",
+   "purpose": "Put placeholders where cubes were hidden and predict their pixels.",
+   "basis": "Sec. 4.2 and Table 8 (4 blocks, width 384, MLP 1536); 6 heads is our choice",
+   "depends_on": [
+    "M4"
+   ],
+   "inputs": "encoder output (B, 160, 768), mask",
+   "outputs": "(B, 1408, 1536): one cube of pixels per hidden token",
+   "how": [
+    "Shrink visible tokens from 768 to 384 numbers.",
+    "Build a full list of 1,568 slots filled with one learned mask token.",
+    "Drop each visible token back into its own slot, then add decoder positions.",
+    "Run 4 blocks, keep the hidden slots, and map each to 1,536 pixel values."
+   ],
+   "lang": "python",
+   "sketch": "import torch\nimport torch.nn as nn\n\nto_dec = nn.Linear(768, 384)\nmask_token = nn.Parameter(torch.zeros(1, 1, 384))\nblock = nn.TransformerEncoderLayer(384, 6, 1536, dropout=0.0, activation=\"gelu\",\n                                   batch_first=True, norm_first=True)\ndecoder = nn.TransformerEncoder(block, num_layers=4, norm=nn.LayerNorm(384))\nto_pixels = nn.Linear(384, 1536)\n\ndef decode(encoded, pos_dec, mask):            # pos_dec (1, N, 384)\n    B, N = mask.shape\n    full = mask_token.repeat(B, N, 1)          # placeholders everywhere\n    full[~mask] = to_dec(encoded).reshape(-1, 384)   # visible ones go home\n    out = decoder(full + pos_dec)              # (B, 1568, 384)\n    return to_pixels(out)[mask].reshape(B, -1, 1536)  # (B, 1408, 1536)",
+   "example": {
+    "setup": "The same six places. v1, v4 and v5 are projected visible tokens; M is the shared mask token.",
+    "tables": [
+     {
+      "rows": [
+       [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+       ],
+       [
+        "M",
+        "v1",
+        "M",
+        "M",
+        "v4",
+        "v5"
+       ]
+      ],
+      "title": "The decoder’s input list",
+      "mark": [
+       "1,1",
+       "1,4",
+       "1,5"
+      ],
+      "note": "Predictions are read from places 0, 2 and 3 only.",
+      "grid": true
+     }
+    ],
+    "calc": {
+     "title": "Real sizes",
+     "kind": "ours",
+     "question": "How many predictions come out?",
+     "lines": [
+      {
+       "id": "nh",
+       "label": "Hidden tokens",
+       "expr": "8 * 176",
+       "dp": 0,
+       "expect": "1,408"
+      },
+      {
+       "id": "po",
+       "label": "Pixel values each",
+       "expr": "3 * 2 * 16 * 16",
+       "dp": 0,
+       "expect": "1,536"
+      },
+      {
+       "id": "all",
+       "label": "Values predicted per clip",
+       "expr": "nh * po",
+       "dp": 0,
+       "expect": "2,162,688"
+      }
+     ],
+     "so_what": "Only hidden cubes are predicted and scored."
+    }
+   },
+   "watch_out": "All mask tokens are identical; only the added position tells them apart. Forget it and every hidden cube gets the same guess.",
+   "try": {
+    "q": "Why can tokens be put back in their original order instead of visible-first?",
+    "a": "Each carries its position, and self-attention does not depend on list order; predictions just have to be read from the matching places."
+   }
+  },
+  {
+   "id": "M6",
+   "name": "Targets and loss",
+   "shape": "one number",
+   "purpose": "Build the correct answers from the same clip and measure the error on hidden cubes.",
+   "basis": "Eq. 1; Sec. 3.1 (normalised tokens). Per-cube, per-colour statistics are our reading",
+   "depends_on": [
+    "M3",
+    "M5"
+   ],
+   "inputs": "clip in [0, 1], predictions, mask",
+   "outputs": "one number",
+   "how": [
+    "Cut the clip into the same cubes, in the same order as the tokens.",
+    "Normalise each cube and colour by its own mean and spread.",
+    "Keep the hidden cubes and take the mean squared error."
+   ],
+   "lang": "python",
+   "sketch": "import torch.nn.functional as F\nfrom einops import rearrange\n\ndef targets(video, mask):                    # video (B, 3, 16, 224, 224)\n    cubes = rearrange(video, \"b c (t p) (h q) (w r) -> b (t h w) (p q r) c\",\n                      p=2, q=16, r=16)       # (B, 1568, 512, 3)\n    mean = cubes.mean(dim=2, keepdim=True)   # per cube, per colour\n    std = cubes.std(dim=2, keepdim=True)\n    cubes = (cubes - mean) / (std + 1e-6)\n    cubes = cubes.flatten(2)                 # (B, 1568, 1536)\n    return cubes[mask].reshape(video.shape[0], -1, 1536)\n\ndef loss_fn(prediction, video, mask):        # prediction (B, 1408, 1536)\n    return F.mse_loss(prediction, targets(video, mask))",
+   "example": {
+    "setup": "Four pixels 0.2, 0.4, 0.6, 0.8. Note that a default standard deviation in PyTorch divides by n − 1.",
+    "calc": {
+     "title": "Two spreads",
+     "kind": "toy",
+     "question": "How different are the two definitions?",
+     "lines": [
+      {
+       "id": "ss",
+       "label": "Sum of squared deviations",
+       "expr": "0.09 + 0.01 + 0.01 + 0.09",
+       "dp": 2
+      },
+      {
+       "id": "sdn",
+       "label": "Divide by n",
+       "expr": "sqrt(ss / 4)",
+       "dp": 4
+      },
+      {
+       "id": "sdn1",
+       "label": "Divide by n − 1",
+       "expr": "sqrt(ss / 3)",
+       "dp": 4
+      },
+      {
+       "id": "g",
+       "label": "First pixel with n − 1",
+       "expr": "(0.2 - 0.5) / sdn1",
+       "dp": 4
+      }
+     ],
+     "so_what": "With 512 values per cube and colour the two nearly coincide; with 4 they clearly differ."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "raw",
+        "0.2",
+        "0.4",
+        "0.6",
+        "0.8"
+       ],
+       [
+        "target",
+        "=g",
+        "−0.3873",
+        "0.3873",
+        "1.1619"
+       ],
+       [
+        "guess",
+        "−1.0",
+        "−0.5",
+        "0.5",
+        "1.0"
+       ]
+      ],
+      "grid": true
+     }
+    ]
+   },
+   "watch_out": "mse_loss averages over every number, while Eq. 1 sums within a token if |·|² is read as a squared norm. The two differ by a constant factor.",
+   "try": {
+    "q": "What loss do you expect from a model that always predicts zero?",
+    "a": "About 1, because normalised targets have a mean square close to 1."
+   }
+  },
+  {
+   "id": "M7",
+   "name": "Fine-tuning head and testing",
+   "shape": "(B, classes)",
+   "purpose": "Throw away the decoder, add a classifier, and average predictions over several views.",
+   "basis": "Sec. 4.2 and Appendix §7; mean pooling and softmax averaging are our choices",
+   "depends_on": [
+    "M2",
+    "M4"
+   ],
+   "inputs": "unmasked clip (B, 3, 16, 224, 224)",
+   "outputs": "class scores (B, classes)",
+   "how": [
+    "Keep the pre-trained embedding and encoder; discard the decoder.",
+    "Feed all 1,568 tokens: nothing is hidden now.",
+    "Average the tokens and apply one linear layer.",
+    "At test time, score several clips and crops and average."
+   ],
+   "lang": "python",
+   "sketch": "import torch\nimport torch.nn as nn\n\nclass Classifier(nn.Module):\n    def __init__(self, embed, pos, encoder, classes=174):\n        super().__init__()\n        self.embed, self.pos, self.encoder = embed, pos, encoder\n        self.head = nn.Linear(768, classes)\n\n    def forward(self, x):                      # (B, 3, 16, 224, 224)\n        h = self.encoder(self.embed(x) + self.pos)   # (B, 1568, 768)\n        return self.head(h.mean(dim=1))        # (B, classes)\n\n@torch.no_grad()\ndef predict(model, views):                     # list of (1, 3, 16, 224, 224)\n    return torch.stack([model(v).softmax(-1) for v in views]).mean(0)",
+   "example": {
+    "setup": "Three views give class A the probabilities 0.5, 0.7 and 0.3.",
+    "calc": {
+     "title": "Averaging views",
+     "kind": "toy",
+     "question": "What is the final probability for class A?",
+     "lines": [
+      {
+       "id": "pa",
+       "label": "Mean over views",
+       "expr": "(0.5 + 0.7 + 0.3) / 3",
+       "dp": 2
+      }
+     ],
+     "so_what": "One unlucky crop is outvoted by the others."
+    }
+   },
+   "watch_out": "Test-time views multiply the cost. Compare accuracies only between methods that report their views.",
+   "try": {
+    "q": "Kinetics uses 5 clips × 3 crops. How many forward passes per video?",
+    "a": "15."
+   }
+  }
+ ],
+ "training": {
+  "intro": "These settings are the paper’s. They assume a large cluster; read them to understand the recipe, not as something to run.",
+  "tables": [
+   {
+    "rows": [
+     [
+      "Optimiser",
+      "AdamW, β = (0.9, 0.95)",
+      "AdamW, β = (0.9, 0.999)"
+     ],
+     [
+      "Base learning rate",
+      "1.5e-4",
+      "5e-4 on SSv2 (ViT-B); 1e-3 on K400"
+     ],
+     [
+      "Weight decay",
+      "0.05",
+      "0.05"
+     ],
+     [
+      "Batch size",
+      "1024",
+      "512"
+     ],
+     [
+      "Schedule",
+      "cosine, 40 warm-up epochs",
+      "cosine, 5 warm-up epochs"
+     ],
+     [
+      "Epochs",
+      "800 by default",
+      "SSv2 ViT-B: 40; K400 ViT-B: 75"
+     ],
+     [
+      "Augmentation",
+      "MultiScaleCrop; flip on K400 only",
+      "RandAug (9, 0.5), mixup 0.8, CutMix 1.0"
+     ],
+     [
+      "Regularisation",
+      "—",
+      "drop path 0.1, label smoothing 0.1, layer decay 0.75"
+     ]
+    ],
+    "head": [
+     "Setting",
+     "Pre-training",
+     "Fine-tuning"
+    ],
+    "note": "Tables 9 and 10 of the paper."
+   }
+  ],
+  "calc": {
+   "title": "The rate the optimiser sees",
+   "kind": "paper",
+   "question": "Apply lr = base × batch / 256.",
+   "lines": [
+    {
+     "id": "lp",
+     "label": "Pre-training",
+     "expr": "0.00015 * 1024 / 256",
+     "dp": 6
+    },
+    {
+     "id": "lf",
+     "label": "Fine-tuning, SSv2 ViT-B",
+     "expr": "0.0005 * 512 / 256",
+     "dp": 6
+    },
+    {
+     "id": "w10",
+     "label": "Pre-training rate at warm-up epoch 10 of 40 (linear)",
+     "expr": "lp * 10 / 40",
+     "dp": 6
+    }
+   ],
+   "so_what": "Linear warm-up is the usual form; the paper gives only its length.",
+   "source": "Appendix §7, Tables 9 and 10"
+  },
+  "lang": "python",
+  "sketch": "import math\n\ndef lr_at(epoch, peak=6e-4, warmup=40, total=800):\n    if epoch < warmup:\n        return peak * (epoch + 1) / warmup             # linear warm-up\n    done = (epoch - warmup) / (total - warmup)\n    return 0.5 * peak * (1 + math.cos(math.pi * done))  # cosine decay\n\ndef train_epoch(model_step, loader, optimiser, epoch):\n    for group in optimiser.param_groups:\n        group[\"lr\"] = lr_at(epoch)\n    for clip in loader:                                # no labels needed\n        loss = model_step(clip)                        # M2 to M6\n        optimiser.zero_grad()\n        loss.backward()\n        optimiser.step()"
+ },
+ "libraries": [
+  {
+   "name": "PyTorch",
+   "why": "model and training; the paper names it"
+  },
+  {
+   "name": "DeepSpeed",
+   "why": "faster training; the paper names it"
+  },
+  {
+   "name": "einops",
+   "why": "our sketches use it to rearrange cubes"
+  },
+  {
+   "name": "A video decoder",
+   "why": "reading frames; the paper’s choice is not stated in the pages read"
+  }
+ ],
+ "datasets": [
+  {
+   "name": "Kinetics-400",
+   "size": "{{n_k}} training videos",
+   "access": "CC BY-NC 4.0 (Appendix §11)"
+  },
+  {
+   "name": "Something-Something V2",
+   "size": "{{n_s}}",
+   "access": "custom licence"
+  },
+  {
+   "name": "UCF101, HMDB51",
+   "size": "{{n_u}}, {{n_h}}",
+   "access": "custom; CC BY-NC 4.0"
+  }
+ ],
+ "compute": {
+  "title": "What a real run costs",
+  "kind": "ours",
+  "question": "Pre-training on Something-Something V2 took {{hrs_mae}} hours on 64 V100 GPUs. What is that on one?",
+  "lines": [
+   {
+    "id": "gh",
+    "label": "GPU-hours",
+    "expr": "hrs_mae * 64",
+    "dp": 0,
+    "expect": "1,248"
+   },
+   {
+    "id": "days",
+    "label": "Days on a single such GPU, if scaling were perfect",
+    "expr": "gh / 24",
+    "dp": 0,
+    "expect": "52"
+   }
+  ],
+  "so_what": "This is why the companion explains the code and stops there."
+ },
+ "gaps": [
+  {
+   "what": "Whole-number mask count",
+   "choice": "hide 176 of 196 places",
+   "basis": "Table 8 writes a fractional count"
+  },
+  {
+   "what": "Target normalisation formula",
+   "choice": "per cube, per colour",
+   "basis": "the paper says normalised tokens only"
+  },
+  {
+   "what": "Position vectors",
+   "choice": "fixed sine-cosine, as in image MAE",
+   "basis": "not specified in the pages read"
+  },
+  {
+   "what": "Attention heads",
+   "choice": "12 in the encoder, 6 in the decoder",
+   "basis": "standard widths; Table 8 omits heads"
+  },
+  {
+   "what": "Pooling for classification",
+   "choice": "average all tokens",
+   "basis": "not specified in the pages read"
+  }
+ ],
+ "order": [
+  "Write M1 to M3 on paper and check the token order by hand.",
+  "Trace shapes through M4 and M5 for one clip.",
+  "Work the four-pixel loss in M6 yourself.",
+  "Only then read training settings."
+ ]
+}

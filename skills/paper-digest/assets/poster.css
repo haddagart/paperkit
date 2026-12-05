@@ -1,0 +1,39 @@
+@page{size:999.5mm 999.5mm;margin:0}
+body{width:999.5mm;font-size:30pt;line-height:1.38}
+.poster{width:999.5mm;height:999.5mm;overflow:hidden;padding:22mm;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12mm}
+header{background:var(--apricot);border:1.2mm dotted var(--honey);border-radius:12mm;padding:14mm 20mm}
+header .signature{font-size:28pt;margin-bottom:6mm;gap:7mm}
+header .mark{width:42mm;height:17mm}
+h1{font-size:76pt;line-height:1.1;max-width:850mm}
+.meta{font-size:31pt;margin-top:4mm}
+.message{font:600 46pt/1.28 var(--serif);border-top:1mm dotted var(--accent);margin-top:7mm;padding-top:6mm;max-width:880mm}
+header .sphere{width:68mm;height:68mm;right:14mm;top:12mm}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11mm;min-height:0}
+.col{display:flex;flex-direction:column;justify-content:space-between;gap:9mm;min-height:0}
+.col section{background:var(--surface);border:.9mm dotted var(--honey);border-radius:8mm;padding:8mm 10mm}
+.col section.key{background:var(--apricot)}
+h2{font-size:42pt;line-height:1.2;color:var(--deep);border-bottom:.8mm dotted var(--accent);padding-bottom:2mm;margin-bottom:5mm}
+h3{font-size:30pt;margin:2mm 0;color:var(--deep)}
+ul,ol{padding-left:10mm}li{margin-bottom:2mm}
+.flows{display:grid;grid-template-columns:1fr 1fr;gap:7mm}
+.steps{list-style:none;padding:0}
+.steps li{background:var(--paper);border:.7mm dotted var(--honey);border-radius:5mm;padding:2mm 5mm;text-align:center;margin-bottom:3.5mm;font-size:25pt;line-height:1.3}
+.steps li b{display:block}
+.steps li.hot{background:var(--peach)}
+.eq{text-align:center;margin-bottom:4mm}
+.eq math{font-size:36pt}
+.eq p{font-size:24pt;line-height:1.35;margin-top:2mm}
+dl div{border-bottom:.6mm dotted var(--honey);padding:2mm 0;font-size:25pt;line-height:1.32}
+dt{font-weight:700;color:var(--deep)}
+table{font-size:24pt}
+th,td{padding:1.4mm 2mm;border-bottom:.6mm dotted var(--honey);text-align:right;font-size:24pt}
+th:first-child,td:first-child{text-align:left}
+tr.us{background:var(--apricot);font-weight:700}
+.src{font-size:24pt;line-height:1.3;margin-top:3mm}
+footer{display:flex;align-items:center;gap:10mm;min-height:30mm;border-top:1mm dotted var(--honey);padding-top:5mm;font-size:24pt;color:var(--deep)}
+footer .mark{width:36mm;height:15mm;flex:none}
+footer b{white-space:nowrap}
+footer span{font-size:24pt}
+footer p{font-size:24pt}
+footer .pyramid{position:static;width:28mm;height:28mm;flex:none;margin-left:auto}
+.key svg{margin:3mm 0}

@@ -1,0 +1,825 @@
+{
+ "question": "What exactly does VideoMAE compute, from raw frames to one training score, and why can it afford to attend over space and time at once?",
+ "plan": [
+  "Cut the clip into cubes",
+  "Hide the same places at every time step",
+  "Measure how much can leak",
+  "Count what attention costs",
+  "Normalise the targets",
+  "Score the guesses",
+  "Set the learning rate",
+  "Run one whole toy pass"
+ ],
+ "notation": [
+  [
+   "T, H, W",
+   "frames, height and width of the sampled clip",
+   "{{frames}}, {{side}}, {{side}}"
+  ],
+  [
+   "ρ",
+   "share of positions hidden",
+   "{{ratio}}"
+  ],
+  [
+   "S",
+   "spatial positions in one time step",
+   "196"
+  ],
+  [
+   "N",
+   "cube tokens in the clip",
+   "1,568"
+  ],
+  [
+   "Ω",
+   "set of hidden tokens",
+   "about nine tenths of N"
+  ],
+  [
+   "I(p), Î(p)",
+   "true and predicted content of token p",
+   "1,536 numbers each for real cubes"
+  ],
+  [
+   "D",
+   "width of a token inside the encoder",
+   "{{dim}} for ViT-B"
+  ],
+  [
+   "L",
+   "the training loss",
+   "one number"
+  ]
+ ],
+ "sections": [
+  {
+   "title": "From video to tokens",
+   "need": "A transformer reads a list of vectors, so the clip must become a list. Its length decides almost every cost that follows.",
+   "mathml": "$kb.math[0].mathml",
+   "status": "paper",
+   "source": "Sec. 3.3, Table 8",
+   "symbols": [
+    [
+     "N",
+     "number of tokens"
+    ],
+    [
+     "T/2",
+     "time steps: each cube spans 2 frames"
+    ],
+    [
+     "H/16, W/16",
+     "patches down and across"
+    ]
+   ],
+   "words": "Halve the frames, divide each side by sixteen, and multiply the three counts.",
+   "example": {
+    "calc": {
+     "title": "The paper’s default clip",
+     "kind": "paper",
+     "question": "How many tokens, and how many raw numbers does each stand for?",
+     "lines": [
+      {
+       "id": "slices",
+       "label": "Time steps",
+       "expr": "frames / depth",
+       "dp": 0
+      },
+      {
+       "id": "S",
+       "label": "Positions in one step",
+       "expr": "(side / patch) ** 2",
+       "dp": 0,
+       "expect": "196"
+      },
+      {
+       "id": "N",
+       "label": "Tokens",
+       "expr": "slices * S",
+       "dp": 0,
+       "expect": "1,568"
+      },
+      {
+       "id": "percube",
+       "label": "Numbers inside one cube",
+       "expr": "3 * depth * patch * patch",
+       "dp": 0,
+       "expect": "1,536"
+      },
+      {
+       "id": "raw",
+       "label": "Numbers in the whole clip",
+       "expr": "N * percube",
+       "dp": 0,
+       "expect": "2,408,448"
+      }
+     ],
+     "so_what": "1,536 is also the width of the decoder’s last layer: it predicts one cube per token.",
+     "source": "Sec. 3.3, Table 8"
+    },
+    "figure": "cubes.svg",
+    "caption": "Sampling frames, then cutting 2×16×16 cubes. Our drawing."
+   },
+   "trap": "T/2 counts time steps of tokens, not frames. Sixteen frames give eight steps.",
+   "try": {
+    "q": "A 32-frame clip at 224×224: how many tokens?",
+    "a": "32/2 × 14 × 14 = 3,136, twice the default."
+   }
+  },
+  {
+   "title": "The tube mask",
+   "need": "Neighbouring frames look alike. Hiding places independently in each frame would leave easy copies to read from.",
+   "mathml": "$kb.math[1].mathml",
+   "status": "paper",
+   "source": "Sec. 3.3",
+   "symbols": [
+    [
+     "𝕀[ ]",
+     "1 if the statement inside is true, else 0"
+    ],
+    [
+     "p with x, y, ·",
+     "a position (x, y) at every time step"
+    ],
+    [
+     "Ω",
+     "hidden tokens"
+    ],
+    [
+     "Bernoulli(ρ)",
+     "a biased coin: hidden with probability ρ"
+    ]
+   ],
+   "words": "Toss one coin for each place in the picture. Whatever it says holds for all time steps.",
+   "steps": [
+    {
+     "mathml": "<math><mi>E</mi><mo stretchy=\"false\">[</mo><mi>k</mi><mo stretchy=\"false\">]</mo><mo>=</mo><mi>S</mi><mi>ρ</mi></math>",
+     "why": "k is the number hidden in one step. Each of the S coins adds ρ on average."
+    },
+    {
+     "mathml": "<math><mi>sd</mi><mo stretchy=\"false\">[</mo><mi>k</mi><mo stretchy=\"false\">]</mo><mo>=</mo><msqrt><mrow><mi>S</mi><mi>ρ</mi><mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mo stretchy=\"false\">)</mo></mrow></mrow></msqrt></math>",
+     "why": "Independent coins add their variances, ρ(1 − ρ) each."
+    }
+   ],
+   "example": {
+    "calc": {
+     "title": "How much would the count wander?",
+     "kind": "ours",
+     "question": "With real coins, how many of the 196 positions are hidden?",
+     "lines": [
+      {
+       "id": "ek",
+       "label": "Average number hidden",
+       "expr": "S * ratio",
+       "dp": 1,
+       "expect": "176.4"
+      },
+      {
+       "id": "sdk",
+       "label": "Typical swing",
+       "expr": "sqrt(S * ratio * (1 - ratio))",
+       "dp": 1,
+       "expect": "4.2"
+      }
+     ],
+     "so_what": "The count changes from clip to clip. Code usually fixes it instead, so that every clip in a batch keeps the same number of tokens; that is our recommendation, not the paper’s wording."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "step 1",
+        "hid",
+        "see",
+        "hid",
+        "hid"
+       ],
+       [
+        "step 2",
+        "hid",
+        "see",
+        "hid",
+        "hid"
+       ],
+       [
+        "step 3",
+        "hid",
+        "see",
+        "hid",
+        "hid"
+       ]
+      ],
+      "title": "A tiny tube: 4 positions, 3 time steps, 75 % hidden",
+      "head": [
+       "",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "mark": [
+       "0,2",
+       "1,2",
+       "2,2"
+      ],
+      "note": "The visible place is the same in every row. That is the tube.",
+      "grid": true
+     }
+    ]
+   },
+   "trap": "Tube masking draws S coins, not N. Drawing N independent coins is ordinary random masking.",
+   "try": {
+    "q": "With S = 196 and exactly 176 hidden per step, how many tokens are visible in 8 steps?",
+    "a": "(196 − 176) × 8 = 160."
+   }
+  },
+  {
+   "title": "How much can leak",
+   "need": "This puts a number on the reason for tubes: can a hidden cube find the same place visible at another time?",
+   "mathml": "<math><msub><mi>P</mi><mtext>random</mtext></msub><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msup><mo>,</mo><mspace width=\"1em\"/><msub><mi>P</mi><mtext>tube</mtext></msub><mo>=</mo><mn>0</mn></math>",
+   "status": "ours",
+   "rule": "independent coins for random masking; one shared coin for tubes",
+   "symbols": [
+    [
+     "P",
+     "chance that a hidden cube has its own place visible at some other step"
+    ],
+    [
+     "n",
+     "number of time steps, here 8"
+    ],
+    [
+     "ρ",
+     "masking ratio"
+    ]
+   ],
+   "words": "With random masking the other n − 1 steps must all be hidden to block copying. With tubes they always are.",
+   "steps": [
+    {
+     "mathml": "<math><mi>P</mi><mo stretchy=\"false\">(</mo><mtext>all other steps hidden</mtext><mo stretchy=\"false\">)</mo><mo>=</mo><msup><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msup></math>",
+     "why": "n − 1 independent coins must all say hidden."
+    },
+    {
+     "mathml": "<math><msub><mi>P</mi><mtext>random</mtext></msub><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msup></math>",
+     "why": "A copy exists in every other case."
+    }
+   ],
+   "example": {
+    "calc": {
+     "title": "Random masking at the paper’s ratio",
+     "kind": "ours",
+     "question": "How often can a hidden cube peek at its own place?",
+     "lines": [
+      {
+       "id": "allhid",
+       "label": "All 7 other steps hidden",
+       "expr": "ratio ** (slices - 1)",
+       "dp": 3
+      },
+      {
+       "id": "leak",
+       "label": "Chance of a visible twin",
+       "expr": "1 - allhid",
+       "dp": 3
+      }
+     ],
+     "so_what": "More than half of the hidden cubes would have a twin to copy from. With tubes, none do. Moving objects make a twin less useful, so this is an upper picture of the risk."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "Tube, 90 %",
+        "{{tube90}}"
+       ],
+       [
+        "Random, 90 %",
+        "{{rand90}}"
+       ],
+       [
+        "Frame, 87.5 %",
+        "{{frame875}}"
+       ]
+      ],
+      "title": "What the paper measured (Something-Something V2, top-1 %)",
+      "head": [
+       "Masking",
+       "Accuracy"
+      ]
+     }
+    ],
+    "figure": "masks.svg",
+    "caption": "Three ways to hide. Our drawing."
+   },
+   "trap": "The calculation explains why tubes might help. The evidence that they do is the measured table, not the formula.",
+   "try": {
+    "q": "At ρ = 0.75 and 8 steps, what is the chance of a twin under random masking?",
+    "a": "1 − 0.75⁷ ≈ 0.87."
+   }
+  },
+  {
+   "title": "What attention costs",
+   "need": "Joint space-time attention compares every token with every other, so cost grows with the square of the count.",
+   "mathml": "<math><mfrac><mrow><msup><mrow><mo stretchy=\"false\">(</mo><mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mo stretchy=\"false\">)</mo></mrow><mi>N</mi><mo stretchy=\"false\">)</mo></mrow><mrow><mn>2</mn></mrow></msup></mrow><mrow><msup><mi>N</mi><mrow><mn>2</mn></mrow></msup></mrow></mfrac><mo>=</mo><msup><mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mo stretchy=\"false\">)</mo></mrow><mrow><mn>2</mn></mrow></msup></math>",
+   "status": "ours",
+   "rule": "pairs grow with the square of the token count; N cancels",
+   "symbols": [
+    [
+     "(1 − ρ)N",
+     "visible tokens"
+    ],
+    [
+     "N²",
+     "pairs if nothing were hidden"
+    ]
+   ],
+   "words": "Keep one tenth of the tokens and the encoder’s attention compares one hundredth as many pairs.",
+   "example": {
+    "calc": {
+     "title": "The default model",
+     "kind": "ours",
+     "question": "With 176 of 196 places hidden, how many pairs remain per encoder layer?",
+     "lines": [
+      {
+       "id": "vis",
+       "label": "Visible tokens",
+       "expr": "slices * (S - 176)",
+       "dp": 0,
+       "expect": "160"
+      },
+      {
+       "id": "pvis",
+       "label": "Visible pairs",
+       "expr": "vis ** 2",
+       "dp": 0,
+       "expect": "25,600"
+      },
+      {
+       "id": "pall",
+       "label": "Pairs with nothing hidden",
+       "expr": "N ** 2",
+       "dp": 0,
+       "expect": "2,458,624"
+      },
+      {
+       "id": "times",
+       "label": "How many times fewer",
+       "expr": "pall / pvis",
+       "dp": 0,
+       "expect": "96"
+      }
+     ],
+     "so_what": "This is why joint attention becomes affordable during pre-training."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "0 %",
+        "1,568",
+        "1"
+       ],
+       [
+        "75 %",
+        "392",
+        "16"
+       ],
+       [
+        "90 %",
+        "about 157",
+        "about 100"
+       ],
+       [
+        "95 %",
+        "about 78",
+        "about 400"
+       ]
+      ],
+      "title": "Same clip, different ratios",
+      "head": [
+       "Hidden",
+       "Visible tokens",
+       "Fewer pairs, times"
+      ],
+      "note": "From (1 − ρ)N and 1/(1 − ρ)², rounded."
+     }
+    ]
+   },
+   "trap": "This is not the speed-up of training. The decoder still works on all 1,568 positions, at half the width, and other layers grow only linearly.",
+   "try": {
+    "q": "At fine-tuning nothing is hidden. How many pairs per layer?",
+    "a": "1,568² = 2,458,624."
+   }
+  },
+  {
+   "title": "Normalising the target",
+   "need": "Raw pixels reward getting brightness right. Normalising each cube asks for its pattern instead.",
+   "mathml": "<math><mover><mi>I</mi><mo>~</mo></mover><mo>=</mo><mfrac><mrow><mi>I</mi><mo>−</mo><mi>μ</mi></mrow><mrow><mi>σ</mi><mo>+</mo><mi>ε</mi></mrow></mfrac></math>",
+   "status": "ours",
+   "rule": "the paper says the tokens are normalised but does not write the formula; this is the usual per-cube form",
+   "symbols": [
+    [
+     "μ, σ",
+     "mean and standard deviation inside one cube, per colour (our assumption)"
+    ],
+    [
+     "ε",
+     "tiny constant to avoid dividing by zero"
+    ]
+   ],
+   "words": "Subtract the cube’s average, then divide by how much it varies.",
+   "example": {
+    "calc": {
+     "title": "A four-pixel cube",
+     "kind": "toy",
+     "question": "Normalise the values 0.2, 0.4, 0.6 and 0.8.",
+     "lines": [
+      {
+       "id": "mu",
+       "label": "Mean",
+       "expr": "(0.2+0.4+0.6+0.8)/4",
+       "dp": 1
+      },
+      {
+       "id": "var",
+       "label": "Variance",
+       "expr": "((0.2-mu)**2+(0.4-mu)**2+(0.6-mu)**2+(0.8-mu)**2)/4",
+       "dp": 3
+      },
+      {
+       "id": "sd",
+       "label": "Standard deviation",
+       "expr": "sqrt(var)",
+       "dp": 4
+      },
+      {
+       "id": "z1",
+       "label": "First pixel",
+       "expr": "(0.2-mu)/sd",
+       "dp": 4
+      },
+      {
+       "id": "z2",
+       "label": "Second pixel",
+       "expr": "(0.4-mu)/sd",
+       "dp": 4
+      },
+      {
+       "id": "z3",
+       "label": "Third pixel",
+       "expr": "(0.6-mu)/sd",
+       "dp": 4
+      },
+      {
+       "id": "z4",
+       "label": "Fourth pixel",
+       "expr": "(0.8-mu)/sd",
+       "dp": 4
+      }
+     ],
+     "so_what": "The result has mean 0 and spread 1, whatever the original brightness."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "raw",
+        "0.2",
+        "0.4",
+        "0.6",
+        "0.8"
+       ],
+       [
+        "normalised",
+        "=z1",
+        "=z2",
+        "=z3",
+        "=z4"
+       ]
+      ],
+      "grid": true
+     }
+    ]
+   },
+   "trap": "The statistics come from each cube separately, never from the whole video or batch.",
+   "try": {
+    "q": "Add 0.1 to all four raw values. What changes after normalising?",
+    "a": "Nothing: the mean rises by 0.1 and cancels; the spread is unchanged."
+   }
+  },
+  {
+   "title": "The loss",
+   "need": "The model needs one number that says how wrong its guesses were, counted only where it could not see.",
+   "mathml": "$kb.math[2].mathml",
+   "status": "paper",
+   "source": "Eq. 1, written with |Ω|",
+   "symbols": "$kb.math[2].symbols",
+   "words": "For each hidden token, measure the squared gap between truth and guess. Average over the hidden tokens.",
+   "example": {
+    "calc": {
+     "title": "Two hidden tokens of four values",
+     "kind": "toy",
+     "question": "Targets and guesses are in the table. What is the loss?",
+     "lines": [
+      {
+       "id": "eA",
+       "label": "Token A: sum of squared gaps",
+       "expr": "(z1+1.0)**2+(z2+0.5)**2+(z3-0.5)**2+(z4-1.0)**2",
+       "dp": 4
+      },
+      {
+       "id": "eB",
+       "label": "Token B: sum of squared gaps",
+       "expr": "(0-0.2)**2+(0-0)**2+(1-0.8)**2+(-1+0.7)**2",
+       "dp": 4
+      },
+      {
+       "id": "Ltok",
+       "label": "Averaged over tokens (Eq. 1)",
+       "expr": "(eA+eB)/2",
+       "dp": 4
+      },
+      {
+       "id": "Lval",
+       "label": "Averaged over every value",
+       "expr": "Ltok/4",
+       "dp": 4
+      }
+     ],
+     "so_what": "The two averages differ only by the constant 4. Say which one you report."
+    },
+    "tables": [
+     {
+      "rows": [
+       [
+        "A truth",
+        "=z1",
+        "=z2",
+        "=z3",
+        "=z4"
+       ],
+       [
+        "A guess",
+        "−1.0",
+        "−0.5",
+        "0.5",
+        "1.0"
+       ],
+       [
+        "B truth",
+        "0",
+        "0",
+        "1",
+        "−1"
+       ],
+       [
+        "B guess",
+        "0.2",
+        "0",
+        "0.8",
+        "−0.7"
+       ]
+      ],
+      "grid": true
+     }
+    ]
+   },
+   "trap": "Visible tokens do not enter the sum. Including them would reward copying the input.",
+   "try": {
+    "q": "If every guess equals its target, what is L? Can L be negative?",
+    "a": "L = 0. It cannot be negative because every term is a square."
+   }
+  },
+  {
+   "title": "Setting the learning rate",
+   "need": "The paper gives a base rate and a scaling rule; the number the optimiser sees depends on your batch.",
+   "mathml": "<math><mtext>lr</mtext><mo>=</mo><mtext>base</mtext><mo>×</mo><mfrac><mrow><mtext>batch size</mtext></mrow><mrow><mn>256</mn></mrow></mfrac></math>",
+   "status": "paper",
+   "source": "Appendix §7, Table 9",
+   "symbols": [
+    [
+     "base",
+     "1.5e-4 for pre-training"
+    ],
+    [
+     "batch size",
+     "1024 in Table 9"
+    ]
+   ],
+   "words": "Grow the rate in proportion to the batch, taking 256 as the reference.",
+   "example": {
+    "calc": {
+     "title": "Two batch sizes",
+     "kind": "paper",
+     "question": "What rate is used for the large and the small datasets?",
+     "lines": [
+      {
+       "id": "lrA",
+       "label": "Kinetics and Something-Something",
+       "expr": "0.00015 * 1024 / 256",
+       "dp": 6,
+       "expect": "0.000600"
+      },
+      {
+       "id": "lrB",
+       "label": "UCF101 and HMDB51 (base 3e-4, batch 192)",
+       "expr": "0.0003 * 192 / 256",
+       "dp": 6,
+       "expect": "0.000225"
+      },
+      {
+       "id": "half",
+       "label": "Midway through the cosine, from lrA",
+       "expr": "0.5 * lrA * (1 + 0)",
+       "dp": 6
+      }
+     ],
+     "so_what": "The cosine curve is half its peak at its midpoint, because cos(π/2) = 0. The standard cosine form is assumed; the paper only names it.",
+     "source": "Appendix §7, Table 9"
+    }
+   },
+   "trap": "Copying 1.5e-4 straight into the optimiser with batch 1024 trains four times too slowly.",
+   "try": {
+    "q": "You can only fit a batch of 16. What does the rule give for base 1.5e-4?",
+    "a": "1.5e-4 × 16/256 ≈ 9.4e-6. The paper did not test batches this small."
+   }
+  }
+ ],
+ "walkthrough": {
+  "title": "One whole pass on a toy video",
+  "setup": "A grey clip of 4 frames, 8×8 pixels, cut into 2×4×4 cubes, with 75 % of places hidden. All numbers are made up to be small.",
+  "parts": [
+   {
+    "title": "1 · Count",
+    "calc": {
+     "title": "Tokens",
+     "kind": "toy",
+     "question": "How many tokens, hidden and visible?",
+     "lines": [
+      {
+       "id": "ws",
+       "label": "Time steps",
+       "expr": "4 / 2",
+       "dp": 0
+      },
+      {
+       "id": "wS",
+       "label": "Positions per step",
+       "expr": "(8 / 4) ** 2",
+       "dp": 0
+      },
+      {
+       "id": "wN",
+       "label": "Tokens",
+       "expr": "ws * wS",
+       "dp": 0,
+       "expect": "8"
+      },
+      {
+       "id": "wH",
+       "label": "Hidden",
+       "expr": "ws * (wS * 0.75)",
+       "dp": 0,
+       "expect": "6"
+      },
+      {
+       "id": "wV",
+       "label": "Visible",
+       "expr": "wN - wH",
+       "dp": 0,
+       "expect": "2"
+      }
+     ],
+     "so_what": "The encoder will see only two tokens."
+    }
+   },
+   {
+    "title": "2 · Mask",
+    "tables": [
+     {
+      "rows": [
+       [
+        "hid",
+        "hid"
+       ],
+       [
+        "see",
+        "hid"
+       ]
+      ],
+      "title": "Time step 1",
+      "mark": [
+       "1,0"
+      ],
+      "grid": true
+     },
+     {
+      "rows": [
+       [
+        "hid",
+        "hid"
+       ],
+       [
+        "see",
+        "hid"
+       ]
+      ],
+      "title": "Time step 2 (identical)",
+      "mark": [
+       "1,0"
+      ],
+      "grid": true
+     }
+    ]
+   },
+   {
+    "title": "3 · Pass through",
+    "setup": "Follow the list length. Widths are those of ViT-B.",
+    "tables": [
+     {
+      "rows": [
+       [
+        "Cube embedding",
+        "8 tokens × 768"
+       ],
+       [
+        "Keep visible",
+        "2 tokens × 768"
+       ],
+       [
+        "Encoder",
+        "2 tokens × 768"
+       ],
+       [
+        "Project, then insert mask tokens",
+        "8 tokens × 384"
+       ],
+       [
+        "Decoder, then pixel head",
+        "6 hidden tokens predicted"
+       ]
+      ],
+      "head": [
+       "Stage",
+       "What flows"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "4 · A useful yardstick",
+    "calc": {
+     "title": "Guessing nothing",
+     "kind": "toy",
+     "question": "What would token A cost if the model always answered 0?",
+     "lines": [
+      {
+       "id": "zero",
+       "label": "Sum of squared targets",
+       "expr": "z1**2+z2**2+z3**2+z4**2",
+       "dp": 2
+      },
+      {
+       "id": "perv",
+       "label": "Per value",
+       "expr": "zero / 4",
+       "dp": 2
+      }
+     ],
+     "so_what": "With normalised targets, a per-value loss near 1 means nothing has been learned. This is the number to watch."
+    }
+   },
+   {
+    "title": "5 · Score",
+    "calc": {
+     "title": "Six hidden tokens",
+     "kind": "toy",
+     "question": "Token errors are 0.239, 0.170, 0.100, 0.300, 0.080 and 0.120. What is the loss?",
+     "lines": [
+      {
+       "id": "wL",
+       "label": "Averaged over tokens",
+       "expr": "(0.239+0.170+0.100+0.300+0.080+0.120)/wH",
+       "dp": 4
+      },
+      {
+       "id": "wLv",
+       "label": "Per value (4 per token)",
+       "expr": "wL / 4",
+       "dp": 4
+      }
+     ],
+     "so_what": "Far below the yardstick of 1: in this toy the guesses carry real information."
+    }
+   }
+  ]
+ },
+ "assumptions": [
+  "The paper writes a coin toss per position; fixing the count is a practical choice we add.",
+  "The normalisation formula is our reading of “normalised tokens”.",
+  "The cost argument counts attention pairs in the encoder only.",
+  "The leakage probability assumes independent coins and ignores motion.",
+  "Cosine decay and warm-up are taken in their usual form."
+ ]
+}

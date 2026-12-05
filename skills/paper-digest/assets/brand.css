@@ -1,0 +1,34 @@
+/* paperkit brand by Abdelkader Haddag. Palette, type and motifs follow haddagart.github.io. */
+@font-face{font-family:"Fraunces Brand";src:url("fonts/fraunces-600.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"Nunito Brand";src:url("fonts/nunito-sans.ttf");font-weight:200 900}
+@page{margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--obsidian:#101010;--honey:#b18558;--peach:#d8b99c;--tan:#ebd3be;--apricot:#f5e0cf;--surface:#fbf3ea;--paper:#fffdfb;--deep:#593c1d;--accent:#7a5429;
+--serif:"Fraunces Brand","Fraunces","Lora",Georgia,serif;--sans:"Nunito Brand","Nunito Sans","Open Sans","Source Sans 3",sans-serif;
+--dot:.3mm dotted var(--honey)}
+body{color:var(--obsidian);background:var(--paper);font:9.6pt/1.5 var(--sans);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:600;text-wrap:balance}
+b{font-weight:700}
+header{position:relative;isolation:isolate;padding-bottom:1mm}
+.wings{position:absolute;z-index:-1;inset:-11mm -12mm -2mm;background:url("brand/wings.png") repeat 0 0/21mm 18.2mm;opacity:.09;-webkit-mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+.signature{display:flex;align-items:center;gap:2.5mm;font-size:8.8pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--deep);margin-bottom:3.5mm}
+.mark{display:inline-block;width:13mm;height:5.3mm;background:url("brand/mark.svg") no-repeat center/contain}
+.meta{margin-top:2.5mm;color:var(--deep)}
+.clay{position:absolute;background:no-repeat center/contain}
+.sphere{width:19mm;height:19mm;right:1mm;top:1mm;background-image:url("brand/sphere.png")}
+.pyramid{width:20mm;height:20mm;right:2mm;bottom:0;background-image:url("brand/pyramid.png")}
+.eyebrow{display:block;font:700 8.6pt/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:1.8mm}
+.zigzag{height:5mm;background:url("brand/zigzag.png") 0 0/8.5mm 4.7mm;background-repeat:round no-repeat}
+svg{display:block;width:100%;height:auto;font-family:var(--sans);fill:var(--obsidian)}
+.src{font-size:8.6pt;color:var(--deep)}
+ul,ol{padding-left:5.5mm}
+li{margin-bottom:1.3mm}
+li::marker{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:1.2mm 1.8mm;border-bottom:var(--dot);text-align:left;vertical-align:top;line-height:1.35}
+th{color:var(--deep)}
+footer{position:relative;min-height:27mm}
+footer .zigzag{margin-bottom:4mm}
+footer .signature{margin-bottom:1.5mm}
+footer p{max-width:140mm;font-size:8.6pt;color:var(--deep)}
+a{color:var(--accent)}
