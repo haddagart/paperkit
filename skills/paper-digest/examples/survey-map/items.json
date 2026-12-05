@@ -1,0 +1,48 @@
+[
+ {
+  "name": "Toy set 1",
+  "year": 2019,
+  "tags": [
+   "Sound"
+  ]
+ },
+ {
+  "name": "Toy set 2",
+  "year": 2020,
+  "tags": [
+   "Sound",
+   "Video"
+  ]
+ },
+ {
+  "name": "Toy set 3",
+  "year": 2021,
+  "tags": [
+   "Sound",
+   "Notes"
+  ]
+ },
+ {
+  "name": "Toy set 4",
+  "year": 2021,
+  "tags": [
+   "Video"
+  ]
+ },
+ {
+  "name": "Toy set 5",
+  "year": 2022,
+  "tags": [
+   "Sound",
+   "Video",
+   "Notes"
+  ]
+ },
+ {
+  "name": "Toy set 6",
+  "year": 2023,
+  "tags": [
+   "Sound"
+  ]
+ }
+]

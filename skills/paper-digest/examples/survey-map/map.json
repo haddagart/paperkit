@@ -1,0 +1,274 @@
+{
+ "question": "How could a machine tell which imaginary bird is calling? (All content on these pages is invented.)",
+ "scope": {
+  "in": [
+   [
+    "Calls recorded as sound or pictures",
+    "invented §1"
+   ],
+   [
+    "Learned and rule-based methods",
+    "invented §2"
+   ]
+  ],
+  "out": [
+   [
+    "Real birds and real results",
+    "invented §1"
+   ]
+  ]
+ },
+ "pages": [
+  {
+   "type": "cards",
+   "eyebrow": "Inputs",
+   "title": "Three ways to notice a call",
+   "lead": "Invented strengths and weaknesses.",
+   "cards": [
+    {
+     "name": "Sound",
+     "pros": [
+      "Works at night"
+     ],
+     "cons": [
+      "Wind noise"
+     ],
+     "source": "invented §2"
+    },
+    {
+     "name": "Video",
+     "pros": [
+      "Shows posture"
+     ],
+     "cons": [
+      "Needs light"
+     ],
+     "source": "invented §3"
+    },
+    {
+     "name": "Field notes",
+     "pros": [
+      "Cheap"
+     ],
+     "cons": [
+      "Slow"
+     ],
+     "source": "invented §4"
+    }
+   ]
+  },
+  {
+   "type": "tree",
+   "eyebrow": "Taxonomy",
+   "title": "How the toy field divides",
+   "lead": "Invented grouping.",
+   "source": "invented §2",
+   "root": {
+    "name": "Call recognition",
+    "children": [
+     {
+      "name": "One input",
+      "children": [
+       {
+        "name": "Sound"
+       },
+       {
+        "name": "Video",
+        "blank": true
+       }
+      ]
+     },
+     {
+      "name": "Many inputs",
+      "blank": true,
+      "children": [
+       {
+        "name": "Early fusion"
+       },
+       {
+        "name": "Late fusion"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "type": "grid",
+   "eyebrow": "Coverage",
+   "title": "Which methods meet which inputs",
+   "lead": "A dot means the toy survey does not describe it.",
+   "columns": [
+    "Rules",
+    "Neural nets"
+   ],
+   "rows": [
+    {
+     "name": "Sound",
+     "source": "invented §2",
+     "cells": {
+      "Rules": "[1]",
+      "Neural nets": "[2, 3]"
+     }
+    },
+    {
+     "name": "Video",
+     "source": "invented §3",
+     "cells": {
+      "Neural nets": "[4]"
+     }
+    }
+   ]
+  },
+  {
+   "type": "links",
+   "eyebrow": "Connections",
+   "title": "What is derived from what",
+   "lead": "Arrows point from source to result.",
+   "source": "invented §5",
+   "graphs": [
+    {
+     "title": "Derived inputs",
+     "nodes": [
+      {
+       "name": "Sound",
+       "x": 90,
+       "y": 70
+      },
+      {
+       "name": "Spectrogram",
+       "x": 380,
+       "y": 70
+      },
+      {
+       "name": "Notes",
+       "x": 235,
+       "y": 230
+      }
+     ],
+     "links": [
+      {
+       "from": "Sound",
+       "to": "Spectrogram",
+       "label": "transform",
+       "source": "invented §5"
+      },
+      {
+       "from": "Sound",
+       "to": "Notes",
+       "label": "written down",
+       "source": "invented §5"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "combos",
+   "eyebrow": "Fusion",
+   "title": "Which inputs get combined",
+   "lead": "Invented combinations.",
+   "columns": [
+    "Sound",
+    "Video",
+    "Notes"
+   ],
+   "rows": [
+    {
+     "on": [
+      "Sound",
+      "Video"
+     ],
+     "note": "[6]",
+     "source": "invented §6"
+    },
+    {
+     "on": [
+      "Sound",
+      "Notes"
+     ],
+     "note": "[7]",
+     "source": "invented §6"
+    }
+   ]
+  },
+  {
+   "type": "sets",
+   "eyebrow": "Overlaps",
+   "title": "What the toy datasets record",
+   "lead": "Invented datasets.",
+   "source": "invented §7",
+   "data": "items.json",
+   "noun": "datasets",
+   "venn": {
+    "keys": [
+     "Sound",
+     "Video",
+     "Notes"
+    ],
+    "names": [
+     "Sound",
+     "Video",
+     "Notes"
+    ]
+   }
+  },
+  {
+   "type": "trend",
+   "eyebrow": "Evolution",
+   "title": "How the toy field moved",
+   "lead": "Invented scores.",
+   "source": "invented §8",
+   "takeaway": "Invented numbers: do not cite.",
+   "scores": {
+    "data": "scores.json",
+    "title": "Toy accuracy",
+    "unit": "%",
+    "groups": [
+     "Rules",
+     "Neural"
+    ]
+   },
+   "counts": {
+    "data": "items.json",
+    "title": "Toy datasets by year",
+    "highlight": {
+     "min_tags": 2,
+     "label": "several inputs",
+     "other": "one input"
+    }
+   }
+  },
+  {
+   "type": "frontier",
+   "eyebrow": "Frontier",
+   "title": "What the toy survey leaves open",
+   "lead": "Routes are suggestions.",
+   "source": "invented §9",
+   "directions": [
+    {
+     "name": "Quiet calls",
+     "gap": "Missed in wind.",
+     "next": "Better filtering.",
+     "source": "invented §9"
+    }
+   ],
+   "routes": [
+    {
+     "goal": "New reader",
+     "steps": [
+      "§1",
+      "§2",
+      "§9"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "recall",
+   "eyebrow": "Your turn",
+   "title": "Redraw the map from memory",
+   "lead": "Fill the numbered boxes, then turn the page upside down."
+  }
+ ]
+}

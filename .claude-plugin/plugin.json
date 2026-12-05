@@ -1,7 +1,7 @@
 {
   "name": "paperkit",
-  "version": "0.2.0",
-  "description": "PaperKit: read a research paper once, then summarise it, explain it, work its maths and code, make a poster, or hand it to PaperFrame for a video.",
+  "version": "2.1.0",
+  "description": "PaperKit: read a research paper once, then summarise it, explain it, work its maths and code, map a survey, make a poster, or hand it to PaperFrame for a video.",
   "author": {
     "name": "Abdelkader Haddag"
   },

@@ -31,4 +31,4 @@ node <core>/scripts/render.mjs <folder> onepager --name "Author Year - Title.pdf
 If the user just installed PaperKit, offer paper-setup in one line (PaperFrame check, signature).
 
 ## Offer next, in one line
-primer (new to the topic) · math · code · video · poster (free after step B). Zotero: the user drags the PDF onto the item.
+If the paper is a review or survey, offer map first (it needs only the core keys). Otherwise: primer (new to the topic) · math · code · video · poster (free after step B). Zotero: the user drags the PDF onto the item.

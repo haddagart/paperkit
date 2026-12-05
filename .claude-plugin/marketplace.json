@@ -7,7 +7,7 @@
     {
       "name": "paperkit",
       "source": "./",
-      "description": "PaperKit: understand research papers with a summary, primer, maths, code, poster and video."
+      "description": "PaperKit: understand research papers with a summary, primer, maths, code, survey map, poster and video."
     }
   ]
 }

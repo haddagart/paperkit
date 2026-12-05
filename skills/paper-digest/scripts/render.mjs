@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 const [folder, mode, flag, name] = process.argv.slice(2);
 const die = m => { console.error('FAIL ' + m); process.exit(1); };
-if (!folder || !['onepager', 'explain', 'poster', 'math', 'code'].includes(mode) || (flag && (flag !== '--name' || !name))) die('usage: render.mjs <folder> <onepager|explain|poster|math|code> [--name file.pdf]');
+if (!folder || !['onepager', 'explain', 'poster', 'math', 'code', 'map'].includes(mode) || (flag && (flag !== '--name' || !name))) die('usage: render.mjs <folder> <onepager|explain|poster|math|code|map> [--name file.pdf]');
 const out = path.resolve(folder, 'out', mode), html = path.join(out, 'page.html');
 if (!existsSync(html)) die('run build.py first');
 let chromium;

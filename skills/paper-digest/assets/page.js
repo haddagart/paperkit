@@ -26,6 +26,11 @@
     if (h > 1123 * 3.5) problems.push(`page is ${(h / 1123).toFixed(1)} A4 heights; the limit is 3.5`);
     size(`210mm ${h}px`); info.pages = 1; info.height = Math.round(h * 25.4 / 96) + ' mm';
   }
+  if (mode === 'map') {
+    info.pages = +d.pages;
+    all('.sheet .content').forEach((e, i) => { if (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2) problems.push('overflow on page ' + (i + 1)); });
+    for (const t of all('svg text[data-w]')) if (t.getComputedTextLength() > +t.dataset.w) problems.push('figure label too long: ' + t.textContent);
+  }
   if (mode === 'poster') {
     info.pages = 1;
     for (const e of all('.poster, .col, .col section, header')) if (e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 3) problems.push('overflow: ' + (e.querySelector('h2')?.textContent ?? e.className));

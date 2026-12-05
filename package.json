@@ -1,7 +1,7 @@
 {
   "name": "paperkit",
-  "version": "0.2.0",
-  "description": "Agent skills that turn a research paper into a summary, primer, maths and code companions, a poster and a video.",
+  "version": "2.1.0",
+  "description": "Agent skills that turn a research paper into a summary, primer, maths and code companions, a survey map, a poster and a video.",
   "bin": { "paperkit": "bin/paperkit.mjs" },
   "type": "module",
   "files": ["bin", "skills", ".claude-plugin", "gemini-extension.json", "README.md", "NOTICE.md"],

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ROUTER_DESCRIPTION = ("PaperKit: understand a research paper. One-page summary, beginner primer, worked maths, "
-                      "code walkthrough, poster or video hand-off. Use for any paper PDF or link.")
+                      "code walkthrough, survey map, poster or video hand-off. Use for any paper, review or survey, as PDF or link.")
 
 def die(msg): sys.exit(f"build: {msg}")
 
@@ -111,7 +111,7 @@ def build(out, v):
     for n in made: print(f"  {n}  {(out / n).stat().st_size // 1024} KB")
 
 def check(out):
-    """Unpacks packages into temporary folders and builds the bundled example page from each."""
+    """Unpacks packages into temporary folders and builds the bundled example pages from each."""
     for name, core in (("paperkit-claude.plugin", "skills/paper-digest"), ("paperkit-skill.zip", "paperkit/parts/paper-digest"),
                        ("paperkit-gemini-app.zip", "parts/paper-digest")):
         with tempfile.TemporaryDirectory() as tmp:
@@ -119,11 +119,13 @@ def check(out):
             with zipfile.ZipFile(out / name) as z: z.extractall(tmp / "pkg")
             skill_files = list((tmp / "pkg").rglob("SKILL.md"))
             if "plugin" not in name and len(skill_files) != 1: die(f"{name}: needs exactly one SKILL.md, has {len(skill_files)}")
-            shutil.copytree(tmp / "pkg" / core / "examples" / "videomae", tmp / "paper")
-            run = subprocess.run([sys.executable, "-B", str(tmp / "pkg" / core / "scripts" / "build.py"), str(tmp / "paper"), "onepager"],
-                                 cwd=tmp, capture_output=True, text=True)
-            if run.returncode or not (tmp / "paper/out/onepager/page.html").is_file(): die(f"{name}: example did not build\n{run.stdout}{run.stderr}")
-            print(f"checked {name}: example page builds")
+            for example, mode in (("videomae", "onepager"), ("survey-map", "map")):
+                folder = tmp / example
+                shutil.copytree(tmp / "pkg" / core / "examples" / example, folder)
+                run = subprocess.run([sys.executable, "-B", str(tmp / "pkg" / core / "scripts" / "build.py"), str(folder), mode],
+                                     cwd=tmp, capture_output=True, text=True)
+                if run.returncode or not (folder / "out" / mode / "page.html").is_file(): die(f"{name}: {example} did not build\n{run.stdout}{run.stderr}")
+            print(f"checked {name}: example pages build")
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()

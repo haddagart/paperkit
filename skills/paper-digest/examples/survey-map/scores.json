@@ -1,0 +1,32 @@
+[
+ {
+  "name": "Toy method 1",
+  "group": "Rules",
+  "year": 2019,
+  "value": 52
+ },
+ {
+  "name": "Toy method 2",
+  "group": "Rules",
+  "year": 2020,
+  "value": 55
+ },
+ {
+  "name": "Toy method 3",
+  "group": "Neural",
+  "year": 2021,
+  "value": 68
+ },
+ {
+  "name": "Toy method 4",
+  "group": "Neural",
+  "year": 2022,
+  "value": 74
+ },
+ {
+  "name": "Toy method 5",
+  "group": "Neural",
+  "year": 2023,
+  "value": null
+ }
+]

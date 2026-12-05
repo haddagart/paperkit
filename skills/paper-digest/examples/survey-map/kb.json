@@ -1,0 +1,29 @@
+{
+ "meta": {
+  "title": "Listening to Birds with Machines: A Toy Survey",
+  "short": "Toy survey",
+  "byline": "Invented example for PaperKit · not a real paper",
+  "date": "2026-12-05",
+  "source": "invented, no source"
+ },
+ "facts": {
+  "sets": {
+   "value": "6",
+   "where": "invented §7"
+  }
+ },
+ "bottomline": "A made-up survey that shows the map format.",
+ "problem": "Nothing here is real.",
+ "contributions": [
+  "Shows every page type"
+ ],
+ "terms": [
+  {
+   "term": "Toy",
+   "meaning": "made up"
+  }
+ ],
+ "limits": [
+  "All content and numbers are invented"
+ ]
+}

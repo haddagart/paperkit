@@ -1,11 +1,11 @@
 # PaperKit
 
-Read a research paper once. Then summarise it, explain it from zero, work through its mathematics and implementation, make a poster, or turn it into a video.
+Read a research paper once. Then summarise it, explain it from zero, work through its mathematics and implementation, make a poster, or turn it into a video. For reviews and surveys, draw a map of the field.
 
 > **Note:** PaperKit is vibe-coded, so errors, problems and rough edges may occur. If you notice a bug or have an improvement to suggest, please head to the [issues section](https://github.com/haddagart/paperkit/issues).
 
 ## Contents
-[Skills](#skills-required-and-optional) · [Packages](#ready-made-packages) · [Requirements](#requirements) · [Install](#install) · [PDF export](#optional-direct-pdf-export) · [PaperFrame](#optional-paperframe-for-video) · [Signature](#set-your-signature) · [Check](#check-your-installation) · [Update and uninstall](#update-and-uninstall) · [Troubleshooting](#troubleshooting) · [Usage](#calling-a-skill)
+[Skills](#skills-required-and-optional) · [Survey maps](#survey-maps) · [Packages](#ready-made-packages) · [Requirements](#requirements) · [Install](#install) · [PDF export](#optional-direct-pdf-export) · [PaperFrame](#optional-paperframe-for-video) · [Signature](#set-your-signature) · [Check](#check-your-installation) · [Update and uninstall](#update-and-uninstall) · [Troubleshooting](#troubleshooting) · [Usage](#calling-a-skill)
 
 ## Skills: required and optional
 
@@ -16,15 +16,17 @@ Read a research paper once. Then summarise it, explain it from zero, work throug
 | `paper-primer` | Optional | Explains from zero | `paper-digest` | explanation PDF |
 | `paper-math` | Optional | Works through the mathematics | `paper-digest` (primer helps) | maths PDF |
 | `paper-code` | Optional | Explains the implementation from the paper alone | `paper-digest` (math helps) | code PDF |
+| `paper-map` | Optional | Maps a review or survey paper | `paper-digest` (knowledge step) | landscape map PDF |
 | `paper-poster` | Optional | 1 m × 1 m poster | `paper-digest`, including its summary step | poster PDF |
 | `paper-video` | Optional | Prepares an animated video | `paper-digest` (primer advised) and PaperFrame to render | video, made by PaperFrame |
 
-If in doubt, install all seven. A skill without `paper-digest` beside it does not work.
+If in doubt, install all eight. A skill without `paper-digest` beside it does not work.
 
 ```mermaid
 flowchart TD
   P[Paper PDF or link] --> D[paper-digest]
   D --> PO[paper-poster]
+  D --> MP[paper-map]
   D --> PR[paper-primer]
   D --> M[paper-math]
   D --> C[paper-code]
@@ -35,6 +37,26 @@ flowchart TD
   M -.-> V
   C -.-> V
 ```
+
+## Survey maps
+
+`paper-map` turns a review or survey paper into a landscape PDF that shows the scope of a field at a glance. Ask for it by name, for example: "Use paper-map on https://arxiv.org/abs/2012.11866".
+
+The cover gives the survey's question and what is in or out of scope. The other pages are chosen from these types, depending on what the survey supports:
+
+| Page type | What you see |
+|---|---|
+| `cards` | the things being compared, with strengths and weaknesses |
+| `tree` | the authors' taxonomy |
+| `grid` | which combinations the survey covers, and which it does not describe |
+| `links` | directed connections, such as what is derived from what |
+| `combos` | which things are used together, as a dot matrix |
+| `sets` | a Venn diagram and an UpSet plot, counted by script from a table |
+| `trend` | results and counts by year |
+| `frontier` | open problems and reading routes |
+| `recall` | the taxonomy with blanks, to fill from memory |
+
+Every item and link carries a source from the paper. The script checks that a source is there, not that it supports the claim, so verify before citing. A blank cell means the survey does not describe it, not that the work does not exist, and a map covers one survey, not later work.
 
 ## Ready-made packages
 
@@ -52,7 +74,7 @@ Menu names can change, and availability depends on your plan and region. The pac
 
 To build them yourself: `python3 tools/build.py --check` (output in `dist/`).
 
-To publish a numbered release, set the same version in `package.json`, `gemini-extension.json` and `.claude-plugin/plugin.json`, then push a matching tag, for example `v0.2.0`.
+To publish a numbered release, set the same version in `package.json`, `gemini-extension.json` and `.claude-plugin/plugin.json`, then push a matching tag, for example `v2.1.0`.
 
 ## Requirements
 
@@ -152,7 +174,7 @@ npx skills add haddagart/paperkit --skill '*'
 npx skills add haddagart/paperkit --skill '*' -g -a claude-code
 
 # only the required skill plus the ones you want
-npx skills add haddagart/paperkit --skill paper-digest paper-primer paper-math
+npx skills add haddagart/paperkit --skill paper-digest paper-primer paper-map
 
 # see what is available without installing
 npx skills add haddagart/paperkit --list
@@ -192,7 +214,7 @@ mkdir -p ~/.claude/skills            # or your agent's skills folder
 cp -R paperkit/skills/paper-* ~/.claude/skills/
 
 # or the required skill plus your picks
-cp -R paperkit/skills/paper-digest paperkit/skills/paper-math ~/.claude/skills/
+cp -R paperkit/skills/paper-digest paperkit/skills/paper-map ~/.claude/skills/
 ```
 Keep the folders side by side and keep their names. If your agent does not discover skills, keep the clone and tell the agent: "Read `skills/<name>/SKILL.md` and follow it for this paper." For plain chats, see [CHAT.md](CHAT.md).
 
@@ -272,6 +294,11 @@ Open `/tmp/paperkit-test/out/onepager/page.html` in a browser. With PDF export s
 ```sh
 node "$SKILLS/paper-digest/scripts/render.mjs" /tmp/paperkit-test onepager
 ```
+The survey map has its own example, with invented content:
+```sh
+cp -R "$SKILLS/paper-digest/examples/survey-map" /tmp/paperkit-map-test
+python3 "$SKILLS/paper-digest/scripts/build.py" /tmp/paperkit-map-test map
+```
 
 ## Update and uninstall
 
@@ -301,7 +328,7 @@ Uninstalling leaves your signature file and PaperFrame in place.
 - Codex: `$paper-digest`.
 - Other agents: name the skill in your request. Plain chats: see [CHAT.md](CHAT.md).
 
-A good first run: `paper-digest` on a paper, then `paper-primer`, `paper-math` or `paper-code` as you need them. Outputs are AI-drafted and unofficial: verify before citing.
+A good first run: `paper-digest` on a paper, then `paper-primer`, `paper-math` or `paper-code` as you need them. For a review or survey, run `paper-map`. Outputs are AI-drafted and unofficial: verify before citing.
 
 ## Rights
 No license is granted yet; see [NOTICE.md](NOTICE.md).
