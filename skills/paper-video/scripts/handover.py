@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """handover.py <paper folder> [--full] [--slug name] [--install <paperframe folder>]
-Turns what paperkit already knows into a prepared PaperFrame briefing and brand files. Runs nothing from PaperFrame.
+Turns what PaperKit already knows into a prepared PaperFrame briefing and brand files. Runs nothing from PaperFrame.
   without --install: writes <paper folder>/out/video/handover/
   with --install:    also copies them into <paperframe>/papers/<slug>/ (after `bin/paperframe new`); never overwrites"""
 import json, re, shutil, sys
@@ -52,7 +52,7 @@ def main(a):
     table = "\n".join(f"| `{s}` | {q} | {plain(found if v is None else v)} |" for s, q, v in arc)
 
     md = [f'# Briefing — {meta["title"]}',
-          "Prepared by paperkit. **Draft:** the producer completes it under PaperFrame's own rules and checks every fact against the page images.",
+          "Prepared by PaperKit. **Draft:** the producer completes it under PaperFrame's own rules and checks every fact against the page images.",
           f'## Paper\n- {meta["byline"]}\n- Source: {meta["source"]}\n- Contribution in one sentence: {plain(kb["bottomline"])}',
           "## Rights\nNot decided here. Check the licence at intake, set `PAGES` accordingly, and write it in this section.",
           f'## Story answers ({"full arc" if full else "lite: 4 segments, 2:30–3:30"})\n| segment | question | draft answer |\n|---|---|---|\n{table}',

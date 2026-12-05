@@ -1,42 +1,25 @@
-# paperkit
+# PaperKit
 
 Read a research paper once. Then summarise it, explain it from zero, work through its mathematics and implementation, make a poster, or turn it into a video.
 
-## Install
+> **Note:** PaperKit is vibe-coded, so errors, problems and rough edges may occur. If you notice a bug or have an improvement to suggest, please head to the [issues section](https://github.com/haddagart/paperkit/issues).
 
-| Way | Command |
-|---|---|
-| Any agent, standard `skills` CLI | `npx skills add haddagart/paperkit --skill '*'` (add `-g` for global, `-a <agent>` to pick) |
-| paperkit installer (asks about PaperFrame) | `npx github:haddagart/paperkit` |
-| Claude Code plugin | `/plugin marketplace add haddagart/paperkit` then `/plugin install paperkit@haddag-paperkit` (or `claude plugin install paperkit@haddag-paperkit --scope user\|project\|local`) |
-| Gemini CLI extension | `gemini extensions install https://github.com/haddagart/paperkit` |
-| From a download | `node bin/paperkit.mjs` |
+## Contents
+[Skills](#skills-required-and-optional) · [Requirements](#requirements) · [Install](#install) · [PDF export](#optional-direct-pdf-export) · [PaperFrame](#optional-paperframe-for-video) · [Signature](#set-your-signature) · [Check](#check-your-installation) · [Update and uninstall](#update-and-uninstall) · [Troubleshooting](#troubleshooting) · [Usage](#calling-a-skill)
 
-Install **all** the skills: they share the scripts in `paper-digest`.
+## Skills: required and optional
 
-### Where it goes
-```sh
-npx github:haddagart/paperkit -g -a claude,codex        # global
-npx github:haddagart/paperkit --project -a claude       # current project
-npx github:haddagart/paperkit --dir ~/my-agent/skills   # any folder
-npx github:haddagart/paperkit -g -a claude --uninstall
-```
+| Skill | Required? | What it does | Needs | Gives |
+|---|---|---|---|---|
+| `paper-digest` | **Required** | Foundation: reads the paper once, makes the one-page summary. Holds the shared scripts and look | the paper | `kb.json`, summary PDF |
+| `paper-setup` | Recommended | Checks the install, offers PaperFrame, sets your signature | `paper-video` for the PaperFrame check | a checked setup |
+| `paper-primer` | Optional | Explains from zero | `paper-digest` | explanation PDF |
+| `paper-math` | Optional | Works through the mathematics | `paper-digest` (primer helps) | maths PDF |
+| `paper-code` | Optional | Explains the implementation from the paper alone | `paper-digest` (math helps) | code PDF |
+| `paper-poster` | Optional | 1 m × 1 m poster | `paper-digest`, including its summary step | poster PDF |
+| `paper-video` | Optional | Prepares an animated video | `paper-digest` (primer advised) and PaperFrame to render | video, made by PaperFrame |
 
-### PaperFrame (video only)
-The paperkit installer checks for it and asks before installing. The other install ways cannot ask during installation, so run **paper-setup** once afterwards (the video skill also checks). It is third-party code with a large download; macOS or Linux, git, Node 20+, Python 3.10+, ffmpeg, poppler. Its video command runs in Claude Code; other agents follow its `docs/playbook.md`.
-
-### Your signature
-`--name "Your Name" --mark logo.svg`, or run paper-setup. Without it, pages read "Made with paperkit by Abdelkader Haddag".
-
-## Skills
-| Skill | Role | Needs | Gives |
-|---|---|---|---|
-| paper-digest | foundation: read once, one-page summary | the paper | kb.json, summary PDF |
-| paper-poster | 1 m × 1 m poster | digest (A+B) | poster PDF |
-| paper-primer | explain from zero | digest | explanation PDF |
-| paper-math | mathematics, worked | digest (primer optional) | maths PDF |
-| paper-code | implementation, zero-shot | digest (math optional) | code PDF |
-| paper-video | animated video via PaperFrame | digest (primer advised) | video (made by PaperFrame) |
+If in doubt, install all seven. A skill without `paper-digest` beside it does not work.
 
 ```mermaid
 flowchart TD
@@ -53,20 +36,254 @@ flowchart TD
   C -.-> V
 ```
 
-`paper-setup` checks the install, PaperFrame and your signature.
+## Requirements
 
-## Examples
+| Tool | Needed for | Required? |
+|---|---|---|
+| An AI agent that supports Agent Skills (Claude Code, Codex, Gemini CLI and others) | running the skills | **Required** |
+| Python 3.8 or later | building every page | **Required** |
+| Git | installing from GitHub | Required for most install routes |
+| Node.js 18 or later | the PaperKit installer | Only for that route |
+| Node.js 22.20 or later | the `skills` CLI (`npx skills`) | Only for that route |
+| Playwright with Chromium | exporting PDFs from the command line | Optional |
+| Poppler (`pdfinfo`, `pdftoppm`) | page checks and previews during PDF export | Optional |
+| PaperFrame and its tools | rendering videos | Optional |
+
+Check what you have:
 ```sh
-npx skills add haddagart/paperkit --skill '*' -g -a claude-code
+python3 --version
+node --version
+git --version
 ```
+
+## Install
+
+Pick **one** route. Mixing routes in the same place gives you duplicate skills.
+
+| Route | Best for | Scopes | Choose individual skills? |
+|---|---|---|---|
+| [A. PaperKit installer](#a-paperkit-installer) | most people; asks about PaperFrame | global, project, any folder | no, installs all |
+| [B. `skills` CLI](#b-skills-cli) | many different agents | global, project | yes |
+| [C. Claude Code plugin](#c-claude-code-plugin) | Claude Code users | user, project, local | no |
+| [D. Gemini CLI extension](#d-gemini-cli-extension) | Gemini CLI users | user | no |
+| [E. Manual copy](#e-manual-copy) | anything else | wherever you copy | yes |
+
+Routes B and D follow those tools' documentation and have not yet been tested end to end with PaperKit. Windows is untested.
+
+### A. PaperKit installer
+
+Interactive: it asks where to install, for which agent, your signature, and whether to install PaperFrame (the default answer is no).
+```sh
+npx github:haddagart/paperkit
+```
+
+Or say everything on the command line:
+```sh
+# global: available in every project
+npx github:haddagart/paperkit -g -a claude
+
+# global, several agents
+npx github:haddagart/paperkit -g -a claude,codex,gemini
+
+# this project only (run inside the project folder)
+npx github:haddagart/paperkit --project -a claude
+
+# any folder you name
+npx github:haddagart/paperkit --dir ~/my-agent/skills
+```
+
+Where the skills land:
+
+| `-a` value | Global (`-g`) | Project (`--project`) |
+|---|---|---|
+| `claude` | `~/.claude/skills` | `.claude/skills` |
+| `codex` | `~/.agents/skills` | `.agents/skills` |
+| `gemini` | `~/.gemini/skills` | `.gemini/skills` |
+| `agents` | `~/.agents/skills` | `.agents/skills` |
+| `all` | all of the above | all of the above |
+
+All options:
+
+| Option | Effect |
+|---|---|
+| `-g`, `--global` / `--project` / `--dir <folder>` | where to install |
+| `-a`, `--agent <list>` | `claude`, `codex`, `gemini`, `agents` or `all` |
+| `--name "Your Name"` / `--mark logo.svg` | your signature and logo |
+| `--with-paperframe` | also install PaperFrame, without asking |
+| `--no-paperframe` | skip the PaperFrame question |
+| `--force` | replace same-named skill folders this installer did not create |
+| `--uninstall` | remove what this installer put in the chosen place |
+| `-y`, `--yes` | no confirmation questions; never installs PaperFrame by itself |
+| `-h`, `--help` | show help |
+
+From a downloaded or cloned copy:
+```sh
+git clone https://github.com/haddagart/paperkit.git
+cd paperkit
+node bin/paperkit.mjs -g -a claude
+```
+For a `--project` install from a clone, run the command from your project folder using the full path to `bin/paperkit.mjs`.
+
+### B. `skills` CLI
+
+```sh
+# everything, into the current project (you are asked which agents)
+npx skills add haddagart/paperkit --skill '*'
+
+# everything, global, for Claude Code
+npx skills add haddagart/paperkit --skill '*' -g -a claude-code
+
+# only the required skill plus the ones you want
+npx skills add haddagart/paperkit --skill paper-digest paper-primer paper-math
+
+# see what is available without installing
+npx skills add haddagart/paperkit --list
+```
+Always include `paper-digest`. This route does not ask about PaperFrame: run `paper-setup` afterwards.
+
+### C. Claude Code plugin
+
+Inside Claude Code:
+```
+/plugin marketplace add haddagart/paperkit
+/plugin install paperkit@haddag-paperkit
+```
+Or from your shell, choosing a scope:
+```sh
+claude plugin marketplace add haddagart/paperkit
+claude plugin install paperkit@haddag-paperkit --scope user      # all your projects
+claude plugin install paperkit@haddag-paperkit --scope project   # shared with this project
+claude plugin install paperkit@haddag-paperkit --scope local     # only you, only this project
+```
+Then run `/reload-plugins` or start a new session, and run `/paperkit:paper-setup`.
+
+### D. Gemini CLI extension
+
+```sh
+gemini extensions install https://github.com/haddagart/paperkit
+```
+Start a new session, then ask for `paper-setup`.
+
+### E. Manual copy
+
+```sh
+git clone https://github.com/haddagart/paperkit.git
+mkdir -p ~/.claude/skills            # or your agent's skills folder
+
+# everything
+cp -R paperkit/skills/paper-* ~/.claude/skills/
+
+# or the required skill plus your picks
+cp -R paperkit/skills/paper-digest paperkit/skills/paper-math ~/.claude/skills/
+```
+Keep the folders side by side and keep their names. If your agent does not discover skills, keep the clone and tell the agent: "Read `skills/<name>/SKILL.md` and follow it for this paper." For plain chats, see [CHAT.md](CHAT.md).
+
+## Optional: direct PDF export
+
+Without this step, each build produces a `page.html` that you open in a browser and print to PDF.
+
+To export PDFs from the command line, put Playwright in a small tools folder:
+```sh
+mkdir -p ~/.paperkit-tools
+cd ~/.paperkit-tools
+npm init -y
+npm i -D playwright
+npx playwright install chromium     # on Linux: npx playwright install --with-deps chromium
+```
+Tell PaperKit where it is (add the line to `~/.zshrc` or `~/.bashrc` to keep it):
+```sh
+export PLAYWRIGHT_FROM="$HOME/.paperkit-tools/package.json"
+```
+For page checks and previews, also install Poppler:
+```sh
+brew install poppler                # macOS
+sudo apt install poppler-utils      # Debian, Ubuntu
+```
+
+## Optional: PaperFrame (for video)
+
+[PaperFrame](https://github.com/Marcelfedz/paperframe) is a separate MIT project by its own author. PaperKit prepares the material; PaperFrame renders the video. Every other skill works without it.
+
+**Needs:** macOS or Linux, Git, Node.js 20 or later, Python 3.10 or later, FFmpeg, Poppler and curl. Its installer downloads packages, a Chromium browser and a voice model of about 350 MB.
+
+1. Install the system tools.
+```sh
+brew install git node python ffmpeg poppler                      # macOS
+sudo apt install git nodejs npm python3 python3-venv ffmpeg poppler-utils curl   # Debian, Ubuntu
+```
+   Distribution packages of Node.js can be older than 20; check with `node --version`.
+
+2. Install PaperFrame in one of these ways:
+   - during route A: answer `y` to the question, or add `--with-paperframe`;
+   - after any route: ask your agent to run `paper-setup`, which shows the plan and asks first;
+   - by hand, after reading its [install script](https://github.com/Marcelfedz/paperframe/blob/main/install.sh):
+```sh
+git clone https://github.com/Marcelfedz/paperframe.git ~/paperframe
+cd ~/paperframe
+./install.sh
+```
+
+3. Check it:
+```sh
+~/paperframe/bin/paperframe doctor
+```
+
+PaperKit looks in `~/paperframe`. If you installed it elsewhere, set `PAPERFRAME_HOME` to that folder. PaperFrame's video command runs in Claude Code; with other agents, follow its `docs/playbook.md`.
+
+**Cost:** PaperFrame measured a full video at about 2.3M tokens. Start with its lite mode, which is expected to cost much less but has not been measured.
+
+## Set your signature
+
+Without a signature, pages read "Made with PaperKit by Abdelkader Haddag". To use your own, either pass `--name "Your Name" --mark logo.svg` to the installer, ask your agent to run `paper-setup`, or create the file yourself:
+
+```json
+{ "name": "Your Name", "mark": "logo.svg" }
+```
+Save it as `~/.config/paperkit/brand.json` (all projects) or `.paperkit/brand.json` (one project). `mark` is optional and must be an `.svg` file, with its path relative to that JSON file. `PAPERKIT_BRAND` can point to a file elsewhere.
+
+## Check your installation
+
+1. Start a new agent session and run `paper-setup`.
+2. Optionally build the bundled example without using any AI tokens (adjust the first path to your skills folder):
+```sh
+SKILLS=~/.claude/skills
+cp -R "$SKILLS/paper-digest/examples/videomae" /tmp/paperkit-test
+python3 "$SKILLS/paper-digest/scripts/build.py" /tmp/paperkit-test onepager
+```
+Open `/tmp/paperkit-test/out/onepager/page.html` in a browser. With PDF export set up:
+```sh
+node "$SKILLS/paper-digest/scripts/render.mjs" /tmp/paperkit-test onepager
+```
+
+## Update and uninstall
+
+| Route | Update | Uninstall |
+|---|---|---|
+| A | run the same install command again | the same command with `--uninstall`, e.g. `npx github:haddagart/paperkit -g -a claude --uninstall` |
+| B | `npx skills update` (add `-g` for global) | `npx skills remove haddagart/paperkit` (add `-g` for global) |
+| C | `claude plugin marketplace update haddag-paperkit`, then `claude plugin update paperkit@haddag-paperkit` | `claude plugin uninstall paperkit@haddag-paperkit` (with the `--scope` you used) |
+| D | `gemini extensions update paperkit` | `gemini extensions uninstall paperkit` |
+| E | `git pull`, then copy again | delete the `paper-*` folders you copied |
+
+Uninstalling leaves your signature file and PaperFrame in place.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "these exist and were not installed by this installer" | You have same-named folders from another source. Check them, then rerun with `--force` to replace them |
+| "say where" or "say which agent" | There is no interactive terminal: pass `-g`, `--project` or `--dir`, and `-a` |
+| A skill says `paper-digest` is missing | Install `paper-digest` into the same skills folder |
+| The agent does not list the skills | Start a new session; check the folder in the table under route A |
+| "Playwright not found" | Set `PLAYWRIGHT_FROM` as above, or open `page.html` and print it |
+| PaperFrame reports missing tools | Run `~/paperframe/bin/paperframe doctor` and follow its fixes |
 
 ## Calling a skill
 - Claude Code plugin: `/paperkit:paper-digest`. Installed as plain skills: `/paper-digest`.
 - Codex: `$paper-digest`.
-- Other agents: name the skill in your request. Plain chats: see CHAT.md.
+- Other agents: name the skill in your request. Plain chats: see [CHAT.md](CHAT.md).
 
-## Needs
-Python 3. Optional: Node with Playwright for direct PDF export (otherwise print the HTML page).
+A good first run: `paper-digest` on a paper, then `paper-primer`, `paper-math` or `paper-code` as you need them. Outputs are AI-drafted and unofficial: verify before citing.
 
 ## Rights
-No license is granted yet; see NOTICE.md.
+No license is granted yet; see [NOTICE.md](NOTICE.md).

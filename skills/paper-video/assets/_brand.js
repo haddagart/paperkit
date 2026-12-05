@@ -1,4 +1,4 @@
-// paperkit brand for PaperFrame scenes. Every scene: import { brandDesk, loadSign, sign } from './_brand.js';
+// PaperKit brand for PaperFrame scenes. Every scene: import { brandDesk, loadSign, sign } from './_brand.js';
 // Call brandDesk(ctx) where the kit's desk(ctx) would go. Nothing in PaperFrame's engine is edited.
 import { F } from '/engine/folio.js';
 

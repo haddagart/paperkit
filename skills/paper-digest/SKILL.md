@@ -1,6 +1,6 @@
 ---
 name: paper-digest
-description: Foundation of paperkit. Reads a research paper once into a small knowledge file that every other paperkit skill builds on, and makes a one-page visual summary PDF. Use when starting on a new paper, or asked to digest, summarise or make a one-pager of a paper (PDF, arXiv or link).
+description: Foundation of PaperKit. Reads a research paper once into a small knowledge file that every other PaperKit skill builds on, and makes a one-page visual summary PDF. Use when starting on a new paper, or asked to digest, summarise or make a one-pager of a paper (PDF, arXiv or link).
 ---
 
 # Paper digest (foundation)
@@ -28,7 +28,7 @@ node <core>/scripts/render.mjs <folder> onepager --name "Author Year - Title.pdf
 - Never clone, download, install or run a paper’s code, data or weights. Never hand-edit built pages or restyle. Never publish.
 
 ## First use
-If the user just installed paperkit, offer paper-setup in one line (PaperFrame check, signature).
+If the user just installed PaperKit, offer paper-setup in one line (PaperFrame check, signature).
 
 ## Offer next, in one line
 primer (new to the topic) · math · code · video · poster (free after step B). Zotero: the user drags the PDF onto the item.

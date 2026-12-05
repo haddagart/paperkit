@@ -1,12 +1,12 @@
 ---
 name: paper-primer
-description: Explains a paper to a newcomer with analogies, worked numbers, drawings and a quiz, as a PDF. Use for explain it simply, explain like I am a beginner or dummy, or first contact with a hard paper. Part of paperkit.
+description: Explains a paper to a newcomer with analogies, worked numbers, drawings and a quiz, as a PDF. Use for explain it simply, explain like I am a beginner or dummy, or first contact with a hard paper. Part of PaperKit.
 ---
 
 # Paper primer (explain from zero)
 
 ## Needs
-`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of paperkit, and stop.
+`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of PaperKit, and stop.
 
 `<folder>/kb.json`. Missing: run paper-digest step A, then continue here.
 

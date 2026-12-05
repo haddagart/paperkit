@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// paperkit installer. No dependencies.
+// PaperKit installer. No dependencies.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +13,7 @@ const MARKER = '.paperkit-install';
 // [global folder under home, project folder]
 const AGENTS = { claude: ['.claude/skills', '.claude/skills'], codex: ['.agents/skills', '.agents/skills'], gemini: ['.gemini/skills', '.gemini/skills'], agents: ['.agents/skills', '.agents/skills'] };
 
-const HELP = `paperkit installer
+const HELP = `PaperKit installer
 
   paperkit                          asks where to install (in a terminal)
   paperkit -g -a claude,codex       global (your user account)
@@ -24,8 +24,8 @@ const HELP = `paperkit installer
   --name <text>        signature on your documents      --mark <file.svg>  your logo
   --with-paperframe    also install PaperFrame (third-party code, large download)
   --no-paperframe      do not ask about PaperFrame
-  --force              replace same-named folders paperkit did not create
-  --uninstall          remove what paperkit installed in the chosen place
+  --force              replace same-named folders PaperKit did not create
+  --uninstall          remove what PaperKit installed in the chosen place
   -y, --yes            no confirmation questions (never installs PaperFrame by itself)`;
 
 const die = (m) => { console.error(`paperkit: ${m}`); process.exit(1); };
@@ -79,7 +79,7 @@ const ours = (p) => !fs.lstatSync(p).isSymbolicLink() && fs.existsSync(path.join
 
 if (o.uninstall) {
   const found = targets.flatMap((t) => SKILLS.map((s) => path.join(t, s))).filter((p) => exists(p) && ours(p));
-  if (!found.length) { console.log('nothing installed by paperkit there'); process.exit(0); }
+  if (!found.length) { console.log('nothing installed by PaperKit there'); process.exit(0); }
   console.log(found.join('\n'));
   if (rl && !/^y/i.test(await ask('Remove these folders? [y/N]: ', 'n'))) process.exit(0);
   for (const p of found) fs.rmSync(p, { recursive: true, force: true });
@@ -99,7 +99,7 @@ for (const t of targets) {
     fs.writeFileSync(path.join(dest, MARKER), 'paperkit\n');
   }
 }
-console.log('paperkit installed.');
+console.log('PaperKit installed.');
 
 // signature
 const cfgDir = o.scope === 'project' ? path.join(process.cwd(), '.paperkit') : path.join(os.homedir(), '.config', 'paperkit');
@@ -122,13 +122,13 @@ if (name) {
 const script = path.join(ROOT, 'skills', 'paper-video', 'scripts', 'paperframe.py');
 const py = ['python3', 'python'].find((c) => spawnSync(c, ['-c', 'import sys; sys.exit(sys.version_info < (3, 8))']).status === 0);
 const frame = (...a) => spawnSync(py, ['-B', script, ...a], { stdio: 'inherit' }).status;
-if (!py) console.log('\nPython 3 was not found. paperkit needs it; PaperFrame was not checked.');
+if (!py) console.log('\nPython 3 was not found. PaperKit needs it; PaperFrame was not checked.');
 else {
   console.log('');
   if (frame('check') !== 0) {
     let go = o.pf === true;
     if (o.pf === undefined && rl) { console.log('Only needed to render videos.\n'); frame('plan'); go = /^y(es)?$/i.test(await ask('\nInstall PaperFrame now? [y/N]: ', 'n')); }
-    if (go) { rl?.pause(); if (frame('install', '--yes') !== 0) console.log('PaperFrame setup did not finish. paperkit itself is installed.'); }
+    if (go) { rl?.pause(); if (frame('install', '--yes') !== 0) console.log('PaperFrame setup did not finish. PaperKit itself is installed.'); }
     else console.log('PaperFrame skipped. Later: ask your agent to run paper-setup, or rerun with --with-paperframe.');
   }
 }

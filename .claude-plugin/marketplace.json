@@ -1,0 +1,13 @@
+{
+  "name": "haddag-paperkit",
+  "owner": {
+    "name": "Abdelkader Haddag"
+  },
+  "plugins": [
+    {
+      "name": "paperkit",
+      "source": "./",
+      "description": "PaperKit: understand research papers with a summary, primer, maths, code, poster and video."
+    }
+  ]
+}

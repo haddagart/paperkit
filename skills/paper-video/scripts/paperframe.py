@@ -27,7 +27,7 @@ def main(a):
         return 0 if s == "installed" else 3
     if cmd not in ("install", "plan"): sys.exit(__doc__)
     if state(dest) == "installed": print(f"already installed: {dest}"); return 0
-    print(f"""Installing PaperFrame (a separate MIT project by its own author, not part of paperkit):
+    print(f"""Installing PaperFrame (a separate MIT project by its own author, not part of PaperKit):
   1. git clone {REPO} (ref {ref}) into {dest}
   2. run its install.sh there. That runs third-party code, installs npm and Python packages
      and a Chromium browser, and downloads a voice model of about 350 MB.

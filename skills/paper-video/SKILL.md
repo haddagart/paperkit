@@ -1,14 +1,14 @@
 ---
 name: paper-video
-description: Makes a narrated, animated explanation video of a paper by handing paperkit's knowledge, explanation style and branding to PaperFrame, which renders it. Use for a video, animation or watchable explanation of a paper. Part of paperkit; needs PaperFrame installed to render.
+description: Makes a narrated, animated explanation video of a paper by handing PaperKit's knowledge, explanation style and branding to PaperFrame, which renders it. Use for a video, animation or watchable explanation of a paper. Part of PaperKit; needs PaperFrame installed to render.
 ---
 
 # Paper video (through PaperFrame)
 
-paperkit prepares; PaperFrame (github.com/Marcelfedz/paperframe, separate project) produces.
+PaperKit prepares; PaperFrame (github.com/Marcelfedz/paperframe, separate project) produces.
 
 ## Needs
-`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of paperkit, and stop.
+`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of PaperKit, and stop.
 
 - `<folder>/kb.json`. Missing: run paper-digest step A.
 - Strongly recommended: `explain.json` (paper-primer). It gives the analogy, steps and checked numbers. If absent, say so and offer it first. `math.json` and `code.json` are used when present.

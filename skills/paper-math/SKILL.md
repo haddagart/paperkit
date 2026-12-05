@@ -1,12 +1,12 @@
 ---
 name: paper-math
-description: Works through the mathematics of a paper step by step with worked examples, as a multi-page PDF. Use for equations, derivations, loss functions or the maths behind a paper. Part of paperkit.
+description: Works through the mathematics of a paper step by step with worked examples, as a multi-page PDF. Use for equations, derivations, loss functions or the maths behind a paper. Part of PaperKit.
 ---
 
 # Paper mathematics companion
 
 ## Needs
-`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of paperkit, and stop.
+`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of PaperKit, and stop.
 
 `<folder>/kb.json`. Missing: run paper-digest step A, then continue here.
 

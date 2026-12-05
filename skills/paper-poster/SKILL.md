@@ -1,12 +1,12 @@
 ---
 name: paper-poster
-description: Turns a digested paper into a 1 m x 1 m scientific poster PDF. Use when asked for a poster of a paper. Part of paperkit; builds on paper-digest.
+description: Turns a digested paper into a 1 m x 1 m scientific poster PDF. Use when asked for a poster of a paper. Part of PaperKit; builds on paper-digest.
 ---
 
 # Paper poster
 
 ## Needs
-`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of paperkit, and stop.
+`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of PaperKit, and stop.
 
 `kb.json` with the summary keys and `figures/idea.svg`. Missing: run paper-digest (steps A and B).
 

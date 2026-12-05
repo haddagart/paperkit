@@ -1,12 +1,12 @@
 ---
 name: paper-code
-description: Explains how a paper would be implemented, from the paper text alone, with shapes, short never-run sketches and examples, as a multi-page PDF. Use for code, implementation, modules, libraries or datasets of a paper. Part of paperkit.
+description: Explains how a paper would be implemented, from the paper text alone, with shapes, short never-run sketches and examples, as a multi-page PDF. Use for code, implementation, modules, libraries or datasets of a paper. Part of PaperKit.
 ---
 
 # Paper code companion (zero-shot)
 
 ## Needs
-`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of paperkit, and stop.
+`../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of PaperKit, and stop.
 
 `<folder>/kb.json`. Missing: run paper-digest step A, then continue here.
 

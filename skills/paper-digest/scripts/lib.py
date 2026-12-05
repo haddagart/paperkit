@@ -13,7 +13,7 @@ def identity():
     places = [os.environ.get("PAPERKIT_BRAND"), Path.cwd() / ".paperkit" / "brand.json", Path.home() / ".config" / "paperkit" / "brand.json"]
     path = next((Path(p).expanduser() for p in places if p and Path(p).expanduser().is_file()), None)
     own = ASSETS / "brand" / "mark.svg"
-    if not path: return f"Made with paperkit by {OWNER}", own
+    if not path: return f"Made with PaperKit by {OWNER}", own
     data = read_json(path)
     name = str(data.get("name", "")).strip()
     if not name: fail(f"{path}: needs a name")
