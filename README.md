@@ -5,7 +5,7 @@ Read a research paper once. Then summarise it, explain it from zero, work throug
 > **Note:** PaperKit is vibe-coded, so errors, problems and rough edges may occur. If you notice a bug or have an improvement to suggest, please head to the [issues section](https://github.com/haddagart/paperkit/issues).
 
 ## Contents
-[Skills](#skills-required-and-optional) · [Requirements](#requirements) · [Install](#install) · [PDF export](#optional-direct-pdf-export) · [PaperFrame](#optional-paperframe-for-video) · [Signature](#set-your-signature) · [Check](#check-your-installation) · [Update and uninstall](#update-and-uninstall) · [Troubleshooting](#troubleshooting) · [Usage](#calling-a-skill)
+[Skills](#skills-required-and-optional) · [Packages](#ready-made-packages) · [Requirements](#requirements) · [Install](#install) · [PDF export](#optional-direct-pdf-export) · [PaperFrame](#optional-paperframe-for-video) · [Signature](#set-your-signature) · [Check](#check-your-installation) · [Update and uninstall](#update-and-uninstall) · [Troubleshooting](#troubleshooting) · [Usage](#calling-a-skill)
 
 ## Skills: required and optional
 
@@ -35,6 +35,24 @@ flowchart TD
   M -.-> V
   C -.-> V
 ```
+
+## Ready-made packages
+
+A GitHub Actions workflow (`.github/workflows/build-plugins.yml`) builds installable packages on every change. Download them from the [latest build of main](https://github.com/haddagart/paperkit/releases/tag/latest-build) or from a [numbered release](https://github.com/haddagart/paperkit/releases).
+
+| File | For | How to install |
+|---|---|---|
+| `paperkit-claude.plugin` | Claude (web, desktop) | Customize → Plugins → upload the file |
+| `paperkit-chatgpt-plugin.zip` | ChatGPT, plugin upload | Plugins → upload a plugin archive (supported accounts) |
+| `paperkit-skill.zip` | Claude or ChatGPT, as one skill | Skills → upload a skill |
+| `paperkit-gemini-app.zip` | Gemini web app | Skills → upload |
+| `darwin.paperkit.tar.gz`, `linux.paperkit.tar.gz`, `win32.paperkit.zip` | Gemini CLI | picked automatically from a numbered release by `gemini extensions install` |
+
+Menu names can change, and availability depends on your plan and region. The packages are built and checked automatically, but uploading them to each app has not been tested. Video rendering still needs PaperFrame on your own computer. The Gemini app package leaves out the bundled font and the direct PDF export script.
+
+To build them yourself: `python3 tools/build.py --check` (output in `dist/`).
+
+To publish a numbered release, set the same version in `package.json`, `gemini-extension.json` and `.claude-plugin/plugin.json`, then push a matching tag, for example `v0.2.0`.
 
 ## Requirements
 
