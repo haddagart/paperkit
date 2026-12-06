@@ -1,0 +1,92 @@
+{
+ "meta": {
+  "title": "Example paper: a cache that answers repeated questions",
+  "short": "Answer cache",
+  "byline": "Invented authors \u00b7 Example Venue 2026 \u00b7 not a real paper \u00b7 Code: n/r",
+  "date": "2026-01-01",
+  "source": "invented example, real format"
+ },
+ "facts": {
+  "em_base": {
+   "value": "61.2",
+   "where": "Table 1 (invented)"
+  },
+  "em_ours": {
+   "value": "63.0",
+   "where": "Table 1 (invented)"
+  },
+  "lat_base": {
+   "value": "840",
+   "where": "Table 1 (invented)"
+  },
+  "lat_ours": {
+   "value": "210",
+   "where": "Table 1 (invented)"
+  }
+ },
+ "bottomline": "Reusing earlier answers cuts response time to a quarter with about the same accuracy.",
+ "problem": "Question answering systems recompute answers that users ask again and again. That wastes time and money.",
+ "contributions": [
+  "A cache keyed on the meaning of a question, not its wording.",
+  "A rule for when a cached answer is too old to reuse.",
+  "A latency and cost study on one invented workload."
+ ],
+ "terms": [
+  {
+   "term": "Semantic cache",
+   "meaning": "A store of past answers found by similarity of meaning."
+  },
+  {
+   "term": "Staleness",
+   "meaning": "How long ago a stored answer was checked."
+  },
+  {
+   "term": "Hit rate",
+   "meaning": "The share of questions answered from the store."
+  }
+ ],
+ "limits": [
+  "One workload, invented for this example.",
+  "No test on questions whose true answer changes daily."
+ ],
+ "figure_caption": "Illustrative sketch: a question first looks in the store, and only on a miss goes to the model.",
+ "comparisons": [
+  {
+   "title": "Answer quality and speed",
+   "where": "Table 1 (invented)",
+   "metrics": [
+    "Exact match (%)",
+    "Latency (ms)",
+    "Cost per 1k questions (USD)"
+   ],
+   "rows": [
+    {
+     "method": "No cache",
+     "values": [
+      "61.2",
+      "840",
+      "12.0"
+     ]
+    },
+    {
+     "method": "Exact-text cache",
+     "values": [
+      "61.2",
+      "610",
+      "8.7"
+     ]
+    },
+    {
+     "method": "Semantic cache (ours)",
+     "values": [
+      "63.0",
+      "210",
+      "3.1"
+     ],
+     "ours": true
+    }
+   ]
+  }
+ ],
+ "reopen": "How staleness is decided, and the rule for questions whose answer changes over time."
+}

@@ -1,6 +1,6 @@
 @page{size:210mm 297mm;margin:0}
 #flow{width:186mm}
-.sheet{position:relative;width:210mm;height:296.9mm;overflow:hidden;break-after:page;background:var(--paper)}
+.sheet{position:relative;width:210mm;height:296.9mm;break-after:page;background:var(--paper)}
 .sheet:last-of-type{break-after:auto}
 .content{position:absolute;left:12mm;top:11mm;width:186mm;height:270mm;display:flex;flex-direction:column;gap:3.5mm}
 .content>*{flex:none}
@@ -69,7 +69,7 @@ h1{font-size:22pt;line-height:1.15;max-width:154mm}.meta{max-width:154mm}
 .symbols dt{font-weight:700;color:var(--deep)}
 .map th,.map td{width:50%}
 .module{display:flex;flex-direction:column;gap:2.2mm;background:var(--surface);border:var(--dot);border-radius:3.5mm;padding:3.2mm 5mm}
-pre{font:8.6pt/1.45 "JetBrains Mono","DejaVu Sans Mono",Menlo,monospace;background:var(--paper);border:var(--dot);border-radius:2.5mm;padding:2.5mm 3.5mm;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{font:8.6pt/1.45 "PaperKit Mono",monospace;background:var(--paper);border:var(--dot);border-radius:2.5mm;padding:2.5mm 3.5mm;white-space:pre-wrap;overflow-wrap:anywhere}
 .never{border:.35mm dashed var(--accent);border-radius:3mm;padding:2.4mm 5mm;font-weight:700;color:var(--deep)}
 @media screen{.sheet{margin:0 auto 6mm;box-shadow:0 0 3mm rgba(16,16,16,.12)}}
 .tbl{display:flex;flex-direction:column;gap:1.4mm}

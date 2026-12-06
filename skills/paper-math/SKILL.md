@@ -14,9 +14,9 @@ description: Works through the mathematics of a paper step by step with worked e
 For a reader who wants to follow every step. If `explain.json` exists, reuse its analogy words and calcs (`"$explain.calcs[0]"`). Start from `kb.py new <folder> math`. Shape, if unsure: `<core>/examples/videomae/math.json` (one section is enough to read).
 
 - `question`, `plan` (short list), `notation` rows `[symbol, meaning, shape or example]`.
-- `sections` ≥ 3, in the order the computation happens. Each: `need` (why it exists), `mathml` + `status` + `symbols` (≥ 2 sections need an equation), `words` (read it aloud), optional `steps` `[{mathml, why}]` for skipped algebra, `example` (required), `trap`, `try {q, a}`.
+- `sections` ≥ 2, in the order the computation happens. Each: `need` (why it exists), `mathml` + `status` + `symbols` (≥ 1 section needs an equation; a loss, a bound, an estimator, a statistical test all count), `words` (read it aloud), optional `steps` `[{mathml, why}]` for skipped algebra, `example` (required), `trap`, `try {q, a}`.
 - `status`: `paper` needs `source`; `ours` needs `rule`; `background` needs a `url` you opened.
-- `walkthrough {title, setup, parts ≥ 3}`: one tiny invented input carried from start to final number.
+- `walkthrough {title, setup, parts ≥ 2}`: one tiny invented input carried from start to final number.
 - `assumptions`: everything you added that the paper does not say.
 
 **Examples** use the calc and table format in `<core>/references/blocks.md`; each needs at least one of the two.
@@ -28,7 +28,7 @@ Use small numbers a reader can redo by hand. One new symbol at a time; never "cl
 python3 <core>/scripts/build.py <folder> math
 node <core>/scripts/render.mjs <folder> math --name "Author Year - Title.pdf"
 ```
-`build.py` alone gives `out/math/page.html`, printable from any browser. `render.mjs` is optional (Playwright). Ask before installing anything.
+`build.py` alone gives `out/math/page.html`, printable from any browser (the page sets its own paper size). `render.mjs` makes the PDF and runs the page's checks; it uses Playwright if found, otherwise any installed Chrome, Chromium, Edge or Brave, so no install is needed on most computers. It exits with problems listed when something is cut, overlaps or is too small: shorten or split the content and build again. Never hand-edit the built page, set paper size or fonts yourself, or print with another tool: the result is then identical in every agent.
 
 ## Always
 - Core = the sibling folder `../paper-digest` (`<core>` below). One folder per paper.

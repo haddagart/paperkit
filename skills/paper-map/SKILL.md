@@ -40,7 +40,7 @@ Every item and link has a `source` (section, table, reference numbers). Say in `
 python3 <core>/scripts/build.py <folder> map
 node <core>/scripts/render.mjs <folder> map --name "Author Year - Title.pdf"
 ```
-`build.py` alone gives `out/map/page.html`, printable (landscape) from any browser. `render.mjs` is optional (Playwright). Ask before installing anything. Without it, look for overflow in the browser console and say layout was not checked. Fix problems by shortening or splitting content, never by shrinking type.
+`build.py` alone gives `out/map/page.html`, printable (landscape) from any browser (the page sets its own paper size). `render.mjs` makes the PDF and runs the page's checks; it uses Playwright if found, otherwise any installed Chrome, Chromium, Edge or Brave, so no install is needed on most computers. It exits with problems listed when something is cut, overlaps or is too small: shorten or split the content and build again. Never hand-edit the built page, set paper size or fonts yourself, or print with another tool: the result is then identical in every agent. Without it, look for overflow in the browser console and say layout was not checked. Fix problems by shortening or splitting content, never by shrinking type.
 
 ## Always
 - Core = the sibling folder `../paper-digest` (`<core>` below). One folder per paper.

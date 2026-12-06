@@ -197,7 +197,7 @@ def css(*names):
     def inline(m):
         p = ASSETS / m[1]
         if not p.exists(): return 'url("data:,")'
-        kind = {"woff2": "font/woff2", "ttf": "font/ttf", "png": "image/png", "svg": "image/svg+xml"}[p.suffix[1:]]
+        kind = {"woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "png": "image/png", "svg": "image/svg+xml"}[p.suffix[1:]]
         return f'url("data:{kind};base64,{base64.b64encode(p.read_bytes()).decode()}")'
     text = "".join((ASSETS / f"{n}.css").read_text(encoding="utf-8") for n in ("brand",) + names)
     text = re.sub(r'url\("((?:fonts|brand)/[^"]+)"\)', inline, text)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the installable packages from this repository. Python standard library only.
-  python3 tools/build.py [--out dist] [--check] [--tag v1.2.3]"""
+  python3 tools/build.py [--out dist] [--check] [--render] [--tag v1.2.3]"""
 import argparse, gzip, hashlib, io, json, re, shutil, subprocess, sys, tarfile, tempfile, zipfile
 from pathlib import Path
 
@@ -93,7 +93,7 @@ def build(out, v):
     codex["skills"] = "./skills/"
     combined = single_skill()
     # The Gemini app lists the file types it accepts; fonts and .mjs are not among them. Pages fall back to system fonts.
-    gemini_app = {k: d for k, d in combined.items() if not k.endswith((".woff2", ".ttf", ".mjs"))}
+    gemini_app = {k: d for k, d in combined.items() if not k.endswith((".woff2", ".woff", ".ttf", ".mjs"))}
     extension = {**common, "gemini-extension.json": (ROOT / "gemini-extension.json").read_bytes()}
 
     write_zip(out / "paperkit-claude.plugin", {**common, ".claude-plugin/plugin.json": (ROOT / ".claude-plugin/plugin.json").read_bytes()})
@@ -119,20 +119,42 @@ def check(out):
             with zipfile.ZipFile(out / name) as z: z.extractall(tmp / "pkg")
             skill_files = list((tmp / "pkg").rglob("SKILL.md"))
             if "plugin" not in name and len(skill_files) != 1: die(f"{name}: needs exactly one SKILL.md, has {len(skill_files)}")
-            for example, mode in (("videomae", "onepager"), ("survey-map", "map")):
-                folder = tmp / example
+            for example, mode in (("videomae", "onepager"), ("open-metrics", "onepager"), ("open-metrics", "poster"), ("survey-map", "map")):
+                folder = tmp / f"{example}-{mode}"
                 shutil.copytree(tmp / "pkg" / core / "examples" / example, folder)
                 run = subprocess.run([sys.executable, "-B", str(tmp / "pkg" / core / "scripts" / "build.py"), str(folder), mode],
                                      cwd=tmp, capture_output=True, text=True)
                 if run.returncode or not (folder / "out" / mode / "page.html").is_file(): die(f"{name}: {example} did not build\n{run.stdout}{run.stderr}")
             print(f"checked {name}: example pages build")
 
+def render_check(out):
+    """Builds the example pages and exports each to PDF with the shipped renderer; fails on any layout problem or wrong page count.
+    Needs Node and a Chrome-family browser (or Playwright); where there is none it says so and skips."""
+    node = shutil.which("node")
+    if not node: print("render check skipped: Node not found"); return
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        with zipfile.ZipFile(out / "paperkit-claude.plugin") as z: z.extractall(tmp / "pkg")
+        core = tmp / "pkg" / "skills" / "paper-digest"
+        jobs = [("videomae", m) for m in ("onepager", "poster", "explain", "math", "code")] + [("open-metrics", m) for m in ("onepager", "poster")] + [("survey-map", "map")]
+        for example, mode in jobs:
+            folder = tmp / f"{example}-{mode}"
+            shutil.copytree(core / "examples" / example, folder)
+            for step in ([sys.executable, "-B", str(core / "scripts" / "build.py"), str(folder), mode], [node, str(core / "scripts" / "render.mjs"), str(folder), mode, "--name", "check.pdf"]):
+                run = subprocess.run(step, cwd=tmp, capture_output=True, text=True)
+                if run.returncode:
+                    if "No Playwright and no Chrome" in run.stderr + run.stdout: print("render check skipped: no browser found"); return
+                    die(f"{example} {mode}: {' '.join(step[-3:])} failed\n{run.stdout}{run.stderr}")
+            print(f"rendered {example} {mode}: {run.stdout.strip().splitlines()[0].split(' ', 1)[1][:90]}")
+
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--out", default=str(ROOT / "dist"))
     a.add_argument("--check", action="store_true")
     a.add_argument("--tag", default="")
+    a.add_argument("--render", action="store_true", help="also export the example pages to PDF and fail on layout problems (needs Node and a browser)")
     o = a.parse_args()
     out = Path(o.out).resolve()
     build(out, version(o.tag))
     if o.check: check(out)
+    if o.render: render_check(out)

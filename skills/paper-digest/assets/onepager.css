@@ -46,3 +46,5 @@ tr.band td{font-family:var(--serif);font-weight:600;color:var(--deep);padding-to
 .pair th,.pair td{padding:1mm .8mm}
 th,td{text-align:right}th:first-child,td:first-child,.l{text-align:left}
 h1{font-size:21pt;max-width:152mm}.meta{max-width:152mm}
+
+@media print{html,body{height:auto;overflow:visible}.page{break-inside:avoid;break-after:avoid}}
