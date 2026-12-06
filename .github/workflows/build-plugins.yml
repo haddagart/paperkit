@@ -24,7 +24,7 @@ jobs:
       - name: Check the installer
         run: node --check bin/paperkit.mjs
       - name: Build and check packages
-        run: python3 tools/build.py --check
+        run: python3 tools/build.py --check --render
       - uses: actions/upload-artifact@v7
         with:
           name: paperkit-packages
@@ -56,7 +56,7 @@ jobs:
       - name: Replace the rolling build of main
         if: github.ref == 'refs/heads/main'
         run: |
-          python3 tools/build.py --check
+          python3 tools/build.py --check --render
           if gh release view latest-build >/dev/null 2>&1; then
             gh release delete latest-build --yes --cleanup-tag
           fi

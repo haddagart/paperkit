@@ -3,8 +3,8 @@ import json
 from html import escape
 import lib
 
-REQUIRED = ("gist", "story", "analogy", "basics", "steps", "calcs", "results", "confusions", "limits", "quiz", "words", "next")
-COUNTS = (("basics", 4, 7), ("steps", 4, 7), ("calcs", 3, 6), ("confusions", 3, 6), ("limits", 2, 6), ("quiz", 4, 7), ("words", 5, 14), ("next", 2, 6))
+REQUIRED = ("gist", "story", "analogy", "basics", "steps", "calcs", "confusions", "limits", "quiz", "words", "next")  # results is optional: some papers have nothing to chart
+COUNTS = (("basics", 2, 8), ("steps", 3, 8), ("calcs", 1, 7), ("confusions", 2, 7), ("limits", 1, 6), ("quiz", 3, 8), ("words", 3, 16), ("next", 1, 6))
 
 def data(folder):
     kb, own = lib.layer(folder, "kb"), lib.layer(folder, "explain")
@@ -15,7 +15,7 @@ def data(folder):
          "byline": f'{meta["title"]} · {meta["byline"]}'}
     return p, lib.merged_facts(kb, own)
 
-def validate(p, facts):
+def validate(p, facts, has_math=True):
     err = []
     lib.need(err, p, REQUIRED, "explain.json")
     if err: lib.fail(err)
@@ -30,14 +30,19 @@ def validate(p, facts):
     for s in p["steps"]: lib.need(err, s, ("title", "plain"), "step")
     if sum(bool(s.get("figure")) for s in p["steps"]) < 3: err.append("steps: at least 3 steps need a drawing")
     if not any(c.get("kind") == "toy" for c in p["calcs"]): err.append("calcs: include a toy example with small made-up numbers")
-    if not any(c.get("mathml") for c in p["calcs"]): err.append("calcs: decode at least one equation from the paper")
-    r = p["results"]
-    lib.need(err, r, ("intro", "unit", "max", "series", "rows", "takeaway", "where"), "results")
-    if err: lib.fail(err)
-    for row in r["rows"]:
-        if len(row.get("values", [])) != len(r["series"]): err.append(f"results row {row.get('label')}: one value per series")
-        err += [f"results: {v!r} is not a fact id" for v in row.get("values", []) if v not in facts]
-    if sum(bool(s.get("ours")) for s in r["series"]) != 1: err.append("results: mark exactly one series as the paper's (ours)")
+    if has_math and not any(c.get("mathml") for c in p["calcs"]): err.append("calcs: decode at least one equation from the paper (or the paper has no equations: leave kb.math empty)")
+    r = p.get("results")
+    if r:
+        lib.need(err, r, ("intro", "where", "takeaway"), "results")
+        if bool(r.get("series")) == bool(r.get("table")): err.append("results: give either series + rows (bar chart of numbers) or table (any other kind of result), not both")
+        if r.get("series"):
+            lib.need(err, r, ("unit", "series", "rows"), "results")
+            if err: lib.fail(err)
+            for row in r["rows"]:
+                if len(row.get("values", [])) != len(r["series"]): err.append(f"results row {row.get('label')}: one value per series")
+                err += [f"results: {v!r} is not a fact id" for v in row.get("values", []) if v not in facts]
+            if sum(bool(s.get("ours")) for s in r["series"]) > 1: err.append("results: mark at most one series as the paper's (ours)")
+        elif r.get("table") and not (r["table"].get("head") and r["table"].get("rows")): err.append("results.table needs head and rows")
     for q in p["quiz"]: lib.need(err, q, ("q", "a"), "quiz")
     for c in p["confusions"]: lib.need(err, c, ("myth", "truth"), "confusions")
     if err: lib.fail(err)
@@ -58,18 +63,24 @@ def analogy_table(a, t):
             f'<div class="warn"><b>Where the picture breaks</b><ul>{"".join(f"<li>{t(x)}</li>" for x in a["breaks"])}</ul></div>')
 
 def chart(r, t):
-    top = float(r["max"])
+    top = float(r["max"]) if r.get("max") else max(float(t.facts[v]["value"].replace(",", "").rstrip("%× ")) for row in r["rows"] for v in row["values"]) or 1.0
     legend = "".join(f'<span class="key k{i}{" ours" if s.get("ours") else ""}">{t(s["name"])}</span>' for i, s in enumerate(r["series"]))
     groups = []
     for row in r["rows"]:
         bars = []
         for i, (s, v) in enumerate(zip(r["series"], row["values"])):
-            n = float(t.facts[v]["value"].replace(",", "").rstrip("% "))
-            if not 0 <= n <= top: lib.fail(f"results: {n} is outside 0 to {top}")
+            n = float(t.facts[v]["value"].replace(",", "").rstrip("%× "))
+            if not 0 <= n <= top: lib.fail(f"results: {n} is outside 0 to {top}; for negative or unbounded measures use results.table")
             bars.append(f'<div class="bar{" ours" if s.get("ours") else ""}"><span class="who">{t(s["name"])}</span><span class="track"><i class="k{i}" style="width:{100 * n / top:.2f}%"></i></span><span class="val">{t("{{" + v + "}}")}</span></div>')
         groups.append(f'<div class="group"><h4>{t(row["label"])}</h4>{"".join(bars)}</div>')
-    return (f'<p>{t(r["intro"])}</p><p class="src">{escape(r["unit"])} · bars run from 0 to {r["max"]} · {escape(r["where"])}</p>'
+    return (f'<p>{t(r["intro"])}</p><p class="src">{escape(r["unit"])}{" · lower is better" if r.get("lower_is_better") else ""} · bars run from 0 to {top:g} · {escape(r["where"])}</p>'
             f'<div class="legend">{legend}</div><div class="chart">{"".join(groups)}</div>')
+
+def result_table(r, t):
+    tb = r["table"]
+    head = "<tr>" + "".join(f"<th>{t(h)}</th>" for h in tb["head"]) + "</tr>"
+    rows = "".join("<tr>" + "".join(f"<td>{t(c)}</td>" for c in row) + "</tr>" for row in tb["rows"])
+    return f'<p>{t(r["intro"])}</p><p class="src">{escape(r["where"])}</p><table class="data">{head}{rows}</table>'
 
 def basic(b, folder, t):
     fig = lib.figure(folder, b["figure"], b.get("caption"), t) if b.get("figure") else ""
@@ -84,7 +95,7 @@ def bullets(xs, t, tag="ul", cls=""):
 
 def build(folder):
     p, facts = data(folder)
-    validate(p, facts)
+    validate(p, facts, bool(lib.layer(folder, "kb").get("math")))
     t = lib.Text(facts)
     fig = lambda x: lib.figure(folder, x["figure"], x.get("caption"), t) if x.get("figure") else ""
     b = Blocks(t)
@@ -99,8 +110,8 @@ def build(folder):
         for i, x in enumerate(p["steps"], 1)])
     calc = lib.Calculator(t)
     b.section("calcs", "Do the numbers yourself", [calc.card(c) for c in p["calcs"]], "Every line below was recomputed by the program that built this page.")
-    r = p["results"]
-    b.section("results", "What the results say", [chart(r, t), f'<div class="so"><b>In everyday terms.</b> {t(r["takeaway"])}</div>'])
+    r = p.get("results")
+    if r: b.section("results", "What the results say", [chart(r, t) if r.get("series") else result_table(r, t), f'<div class="so"><b>In everyday terms.</b> {t(r["takeaway"])}</div>'])
     b.section("confusions", "Easy things to get wrong", [myth(c, t) for c in p["confusions"]])
     b.section("limits", "Handle with care", [bullets(p["limits"], t)])
     b.section("quiz", "Check yourself", [bullets([q["q"] for q in p["quiz"]], t, "ol", "quiz")], "Answer before looking at the answers.")

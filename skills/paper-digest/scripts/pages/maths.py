@@ -17,17 +17,17 @@ def validate(p):
     err = []
     lib.need(err, p, ("question", "plan", "notation", "sections", "walkthrough", "assumptions"), "math.json")
     if err: lib.fail(err)
-    if len(p["notation"]) < 4 or any(len(r) != 3 for r in p["notation"]): err.append("notation: at least 4 rows of [symbol, meaning, shape or example value]")
+    if len(p["notation"]) < 2 or any(len(r) != 3 for r in p["notation"]): err.append("notation: at least 2 rows of [symbol, meaning, shape or example value]")
     for s in p["sections"]:
         i = f"section {s.get('title', '?')}"
         lib.need(err, s, ("title", "need", "words", "example", "trap", "try"), i)
         if s.get("example") and not (s["example"].get("calc") or s["example"].get("tables")): err.append(f"{i}: the example needs a calc or a table with values")
         if s.get("try"): lib.need(err, s["try"], ("q", "a"), i + " try")
         if s.get("mathml") and not s.get("symbols"): err.append(f"{i}: an equation needs symbols")
-    if len(p["sections"]) < 3: err.append("at least 3 sections")
-    if sum(bool(s.get("mathml")) for s in p["sections"]) < 2: err.append("at least 2 sections must carry an equation")
+    if len(p["sections"]) < 2: err.append("at least 2 sections")
+    if sum(bool(s.get("mathml")) for s in p["sections"]) < 1: err.append("at least 1 section must carry an equation")
     lib.need(err, p["walkthrough"], ("title", "setup", "parts"), "walkthrough")
-    if len(p["walkthrough"].get("parts", [])) < 3: err.append("walkthrough: at least 3 parts, from input to final value")
+    if len(p["walkthrough"].get("parts", [])) < 2: err.append("walkthrough: at least 2 parts, from input to final value")
     if err: lib.fail(err)
 
 def build(folder):

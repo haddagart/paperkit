@@ -10,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib
 
 CORE = ("meta", "facts", "bottomline", "problem", "contributions", "terms", "limits")
-SHEET = ("figure_caption", "method", "math", "data", "side", "comparisons", "lineage", "reopen")
+SHEET = ("figure_caption", "reopen")  # the one-page summary and poster need only these on top of the core; every other part is optional
+OPTIONAL = ("method", "math", "data", "side", "comparisons", "lineage")
 S = "TODO"
 TABLE = {"title": S, "head": [S], "rows": [[S]], "mark": [], "note": S}
 QA = {"q": S, "a": S}
@@ -67,6 +68,8 @@ def main(a):
         idea = (folder / "figures" / "idea.svg").exists()
         print("kb.json ok. Ready for: explain, math, code, map" + (", onepager, poster" if not missing and idea else ""))
         if missing or not idea: print("for onepager and poster also add:", ", ".join(missing + ([] if idea else ["figures/idea.svg"])))
+        extra = [k for k in OPTIONAL if not kb.get(k)]
+        if extra: print("optional parts the summary and poster will leave out (add only those the paper has):", ", ".join(extra))
     else: sys.exit(__doc__)
 
 if __name__ == "__main__": main(sys.argv[1:])

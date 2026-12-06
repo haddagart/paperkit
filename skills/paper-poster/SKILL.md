@@ -8,17 +8,17 @@ description: Turns a digested paper into a 1 m x 1 m scientific poster PDF. Use 
 ## Needs
 `../paper-digest` (shared scripts). If that folder is missing, ask the user to install the whole of PaperKit, and stop.
 
-`kb.json` with the summary keys and `figures/idea.svg`. Missing: run paper-digest (steps A and B).
+`kb.json` with the summary keys (the same as the one-page summary: optional parts are simply left out) and `figures/idea.svg`. Missing: run paper-digest (steps A and B).
 
 ## Write
-Nothing new. To trim or override without touching kb, use `poster.json` (`message`, `poster_math`, `poster_terms`). If it overflows, shorten content; never shrink type. Footer states it is unofficial.
+Nothing new. To trim or override without touching kb, use `poster.json` (`message`, `poster_math`, `poster_terms`). If it overflows, shorten content; never shrink type. Sections are spread over three columns by measured height. Footer states it is unofficial.
 
 ## Build
 ```sh
 python3 <core>/scripts/build.py <folder> poster
 node <core>/scripts/render.mjs <folder> poster --name "Author Year - Title.pdf"
 ```
-`build.py` alone gives `out/poster/page.html`, printable from any browser. `render.mjs` is optional (Playwright). Ask before installing anything.
+`build.py` alone gives `out/poster/page.html`, printable from any browser (the page sets its own paper size). `render.mjs` makes the PDF and runs the page's checks; it uses Playwright if found, otherwise any installed Chrome, Chromium, Edge or Brave, so no install is needed on most computers. It exits with problems listed when something is cut, overlaps or is too small: shorten or split the content and build again. Never hand-edit the built page, set paper size or fonts yourself, or print with another tool: the result is then identical in every agent.
 
 ## Always
 - Core = the sibling folder `../paper-digest` (`<core>` below). One folder per paper.

@@ -1,11 +1,17 @@
 /* PaperKit brand by Abdelkader Haddag. Palette, type and motifs follow haddagart.github.io. */
 @font-face{font-family:"Fraunces Brand";src:url("fonts/fraunces-600.woff2") format("woff2");font-weight:600}
-@font-face{font-family:"Nunito Brand";src:url("fonts/nunito-sans.ttf");font-weight:200 900}
+@font-face{font-family:"PaperKit Sans";src:url("fonts/sans-400.woff") format("woff");font-weight:400;font-style:normal}
+@font-face{font-family:"PaperKit Sans";src:url("fonts/sans-700.woff") format("woff");font-weight:700;font-style:normal}
+@font-face{font-family:"PaperKit Mono";src:url("fonts/mono.woff") format("woff")}
+@font-face{font-family:"PaperKit Math";src:url("fonts/math.woff") format("woff")}
 @page{margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--obsidian:#101010;--honey:#b18558;--peach:#d8b99c;--tan:#ebd3be;--apricot:#f5e0cf;--surface:#fbf3ea;--paper:#fffdfb;--deep:#593c1d;--accent:#7a5429;
---serif:"Fraunces Brand","Fraunces","Lora",Georgia,serif;--sans:"Nunito Brand","Nunito Sans","Open Sans","Source Sans 3",sans-serif;
+--serif:"Fraunces Brand",serif;--sans:"PaperKit Sans",sans-serif;
 --dot:.3mm dotted var(--honey)}
+math{font-family:"PaperKit Math",math}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-kerning:normal;font-synthesis:none}
+html{background:var(--paper)}
 body{color:var(--obsidian);background:var(--paper);font:9.6pt/1.5 var(--sans);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 h1,h2,h3,h4{font-family:var(--serif);font-weight:600;text-wrap:balance}
 b{font-weight:700}

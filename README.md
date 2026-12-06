@@ -70,11 +70,15 @@ A GitHub Actions workflow (`.github/workflows/build-plugins.yml`) builds install
 | `paperkit-gemini-app.zip` | Gemini web app | Skills → upload |
 | `darwin.paperkit.tar.gz`, `linux.paperkit.tar.gz`, `win32.paperkit.zip` | Gemini CLI | picked automatically from a numbered release by `gemini extensions install` |
 
-Menu names can change, and availability depends on your plan and region. The packages are built and checked automatically, but uploading them to each app has not been tested. Video rendering still needs PaperFrame on your own computer. The Gemini app package leaves out the bundled font and the direct PDF export script.
+Menu names can change, and availability depends on your plan and region. The packages are built and checked automatically, but uploading them to each app has not been tested. Video rendering still needs PaperFrame on your own computer. The Gemini app package leaves out the bundled fonts and the direct PDF export script, so pages there use the viewer's fonts and may wrap differently.
 
 To build them yourself: `python3 tools/build.py --check` (output in `dist/`).
 
-To publish a numbered release, set the same version in `package.json`, `gemini-extension.json` and `.claude-plugin/plugin.json`, then push a matching tag, for example `v2.1.0`.
+To publish a numbered release: set the same version in `package.json`, `gemini-extension.json` and `.claude-plugin/plugin.json`, add a section to `CHANGELOG.md`, run `python3 tools/build.py --check --render`, merge to `main`, then push a matching tag, for example `git tag v2.2.0 && git push origin v2.2.0`. The workflow checks that the tag equals the version, builds the packages and attaches them to a GitHub release.
+
+## Same result in every agent
+
+Layout is decided by the page itself, never by the agent: fonts (body, maths and code) are bundled, paper size is set by the page (one-pager: 210 mm wide, as tall as its content), long lists, tables and code are split across pages instead of cut, and nothing is hidden by `overflow`. `render.mjs` uses Playwright if it can find it and otherwise any installed Chrome, Chromium, Edge or Brave; both routes produce the same PDF and the same list of problems. Content is generic: the summary, poster and primer take whatever metrics the paper uses, and parts the paper does not have (equations, benchmarks, citation lineage) are left out. See `CHANGELOG.md`.
 
 ## Requirements
 
@@ -320,7 +324,8 @@ Uninstalling leaves your signature file and PaperFrame in place.
 | "say where" or "say which agent" | There is no interactive terminal: pass `-g`, `--project` or `--dir`, and `-a` |
 | A skill says `paper-digest` is missing | Install `paper-digest` into the same skills folder |
 | The agent does not list the skills | Start a new session; check the folder in the table under route A |
-| "Playwright not found" | Set `PLAYWRIGHT_FROM` as above, or open `page.html` and print it |
+| "No Playwright and no Chrome ... found" | Install Chrome, Chromium, Edge or Brave, or set `PAPERKIT_CHROME` to its program, or set `PLAYWRIGHT_FROM` as above; or open `page.html` and print it |
+| The one-pager prints on several pages | Export with `render.mjs` (it measures the page and bakes the paper size into `page.html`). When printing by hand, choose the paper size "from the page" and margins "None", and let the page finish loading first |
 | PaperFrame reports missing tools | Run `~/paperframe/bin/paperframe doctor` and follow its fixes |
 
 ## Calling a skill
